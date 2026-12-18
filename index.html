@@ -3,125 +3,269 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
-:root{--bg:#fff;--fg:#1c1c1e;--mut:#6b6b70;--card:#f4f4f6;--line:#e2e2e6;--acc:#1d9e75;--neg:#d4452f}
-@media (prefers-color-scheme:dark){:root{--bg:#17171a;--fg:#f0f0f2;--mut:#9a9aa2;--card:#222226;--line:#34343a;--acc:#3ccf9f;--neg:#ff7a63}}
+:root{--bg:#f4f4f4;--card:#fff;--fg:#222;--mut:#777;--line:#e3e3e3;--acc:#5bc5a7;--accd:#3ea88a;--org:#ff652f;--neg:#ff652f;--pos:#2e9e7d;--hov:#f0faf7}
+@media (prefers-color-scheme:dark){:root{--bg:#161618;--card:#222226;--fg:#eee;--mut:#9a9aa2;--line:#34343a;--hov:#1d2b27;--pos:#4fd1ac}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:720px;margin:0 auto;padding:16px}
-h1{font-size:22px;margin:4px 0}h2{font-size:14px;margin:24px 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
-.card{background:var(--card);border-radius:12px;padding:12px 14px;margin:8px 0}
-.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
-.pos{color:var(--acc);font-weight:600}.neg{color:var(--neg);font-weight:600}.mut{color:var(--mut);font-size:13px}
-input,select,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-width:100%}
-button{cursor:pointer;background:var(--acc);color:#fff;border:0;font-weight:600}button.g{background:var(--card);color:var(--fg);border:1px solid var(--line)}
-form{display:grid;gap:8px}.badge{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--acc);color:#fff}
-.x{background:none;color:var(--mut);border:0;padding:2px 6px}.sr{display:flex;gap:8px;align-items:center}.sr label{flex:1;display:flex;gap:6px;align-items:center}.sr input[type=number]{width:90px}
-#login{text-align:center;margin-top:60px}
-</style></head><body><main>
-<!-- ====== SETTINGS (sirf ye 2 cheezein badlein) ====== -->
+header{background:var(--acc);color:#fff;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;font-weight:700;font-size:18px}
+header span{font-weight:400;font-size:14px}header button{background:#fff3;border:0;color:#fff;border-radius:6px;padding:4px 10px;margin-left:8px;cursor:pointer}
+.app{display:grid;grid-template-columns:230px 1fr;gap:16px;max-width:1050px;margin:0 auto;padding:16px}
+#side{background:var(--card);border-radius:10px;padding:8px;align-self:start}
+.nv{display:block;padding:7px 10px;border-radius:8px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nv:hover{background:var(--hov)}.nv.on{background:var(--hov);color:var(--accd);font-weight:700}
+.sh{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);padding:12px 10px 4px;letter-spacing:.05em}.sh a{color:var(--accd);cursor:pointer}
+#main{background:var(--card);border-radius:10px;padding:16px;min-height:60vh;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:12px}
+h2{margin:0;font-size:22px}h3{font-size:12px;color:var(--mut);letter-spacing:.05em;margin:14px 0 6px}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);padding:7px 12px;background:var(--card);color:var(--fg)}
+.bo{background:var(--org);color:#fff;border:0;font-weight:700}.bg{background:var(--acc);color:#fff;border:0;font-weight:700;margin-left:6px}.x{border:0;background:none;color:var(--mut)}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px;max-width:100%}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}.bx{border:1px solid var(--line);border-radius:8px;padding:10px;text-align:center}.bx b{font-size:17px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.cols{display:grid;grid-template-columns:1fr 270px;gap:16px}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.mut{color:var(--mut);font-size:13px}
+.pr{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--line)}.pr .g{flex:1;min-width:0}
+.av{width:34px;height:34px;border-radius:50%;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.ex{border-bottom:1px solid var(--line)}.exr{display:flex;align-items:center;gap:10px;padding:10px 4px;cursor:pointer}.exr:hover{background:var(--hov)}
+.dt{width:38px;text-align:center;font-size:11px;color:var(--mut);line-height:1.1}.dt b{display:block;font-size:17px;color:var(--fg)}
+.ic{width:36px;height:36px;border-radius:8px;background:var(--hov);display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+.det{background:var(--hov);padding:10px 14px;border-radius:8px;margin:0 0 10px;font-size:14px}.det p{margin:3px 0}
+.mo{padding:14px 4px 4px;font-weight:700;color:var(--mut);font-size:13px}
+.tag{display:inline-block;background:var(--hov);color:var(--accd);border:1px solid var(--acc);border-radius:99px;font-size:12px;padding:1px 10px;margin-top:4px}
+.note{background:var(--hov);border-radius:8px;padding:10px;margin-bottom:10px}
+.ov{position:fixed;inset:0;background:#0007;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:20px;z-index:9}
+.md{background:var(--card);border-radius:12px;width:100%;max-width:480px;overflow:hidden}.mh{background:var(--acc);color:#fff;padding:10px 14px;display:flex;justify-content:space-between}.mh .x{color:#fff}
+.mb{padding:14px;display:grid;gap:8px}.mf{padding:10px 14px;display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--line)}
+.row2{display:flex;gap:8px}.row2>*{flex:1;min-width:0}label.ck{display:flex;gap:6px;align-items:center}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:8px;z-index:20;max-width:90%}
+#login{text-align:center;margin-top:80px}#login h1{font-size:34px;color:var(--accd)}
+@media(max-width:800px){.app{grid-template-columns:1fr}.cols,.two,.sum{grid-template-columns:1fr}}
+</style></head><body>
 <script>
+// ====== SETTINGS (sirf ye 2 cheezein badlein) ======
 const CLIENT_ID='940018487166-lpakv2v9od8t5qjtubg3atcolid28k9f.apps.googleusercontent.com';
-const API='https://script.google.com/macros/s/AKfycbyRdue06aWH4fW1Jdj9QPErdNyW_xmeqFC-xNGGlRHfc1W42Uev0cx3YNN7jLEwrhWM/exec';
+const API='https://script.google.com/macros/s/AKfycbzi015korKKtAZ9_ZO2PelRTcDYRBXBH0_IDj2DtiU0XZNk5IegbZxDiJjd043PEpzJEg/exec';
+// ===================================================
 </script>
-<div class="row"><h1>🏠 Flat Split</h1><span id="role" class="badge" hidden></span></div>
-<div id="msg" class="mut"></div>
-<div id="login" hidden><p>Apne Google account se sign in karein</p><div id="gbtn"></div></div>
-<div id="app" hidden>
-<h2>Balances</h2><div id="bal"></div><div id="sug"></div>
-<div id="adm" hidden>
-<h2 id="eh">Add expense</h2>
-<form id="ef"><input id="t" placeholder="Kis cheez ka kharcha? (e.g. Bijli bill)" required>
-<div class="row"><input id="a" type="number" step="0.01" min="0.01" placeholder="Amount" required style="flex:1"><select id="p" style="flex:1"></select></div>
-<div class="row"><select id="c" style="flex:1"><option>Rent</option><option>Utilities</option><option>Groceries</option><option>Internet</option><option>Other</option></select><input id="d" type="date" style="flex:1"></div>
-<select id="st"><option value="eq">Split equally</option><option value="ex">Split by exact amounts</option><option value="pc">Split by percentages</option></select>
-<div id="sp"></div><div id="chk" class="mut"></div>
-<div class="row"><button id="sb">Add expense</button><button type="button" class="g" id="cx" hidden>Cancel edit</button></div></form>
-<h2>Record payment</h2>
-<form id="pf"><div class="row"><select id="f" style="flex:1"></select><span>→</span><select id="to" style="flex:1"></select></div>
-<input id="pa" type="number" step="0.01" min="0.01" placeholder="Amount" required><button>Save payment</button></form>
-<h2>Members</h2><div id="ml"></div>
-<form id="mf"><div class="row"><input id="me" type="email" placeholder="Email (Gmail)" required style="flex:2"><input id="mn" placeholder="Naam" style="flex:1"></div><button>Add member</button></form>
-</div>
-<h2>History</h2><div id="hist"></div>
-</div></main>
+<header><div>🏠 Flat Split</div><div id="hr" hidden><span id="who"></span><button id="out">Sign out</button></div></header>
+<div id="login" hidden><h1>Flat Split</h1><p>Dosto ke sath kharche split karein</p><div id="gbtn" style="display:inline-block"></div><p id="lm" class="mut"></p></div>
+<div class="app" id="app" hidden><nav id="side"></nav><section id="main"></section></div>
+<div id="toast" hidden></div>
 <script>
 const $=s=>document.querySelector(s);
-let token=null,D=null,editing=null;
-const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-const money=n=>(Math.round(n*100)/100).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
-const nm=em=>{const m=D&&D.members.find(x=>x.email===em);return m?(m.name||em)+(em===D.me?' (you)':''):em};
-const shares=e=>{try{return JSON.parse(e.shares)}catch(x){return {}}};
-function say(t){$('#msg').hidden=!t;$('#msg').textContent=t||''}
-async function api(body){
- const r=await fetch(API,{method:'POST',body:JSON.stringify({token,...body})});
- const j=await r.json();
- if(j.error==='auth'){showLogin('Session khatam ho gaya, dobara sign in karein.');throw 0}
- if(j.error==='notmember'){showLogin(j.email+' is group ka member nahi. Admin se kahein ke aap ki email add kare.');throw 0}
- if(j.error){say(j.error);throw 0}
- say('');return j}
-function showLogin(m){token=null;$('#app').hidden=true;$('#login').hidden=false;say(m||'');$('#role').hidden=true}
-async function refresh(body){D=await api(body||{action:'load'});$('#login').hidden=true;$('#app').hidden=false;
- $('#role').hidden=false;$('#role').textContent=D.admin?'Admin':'View only';$('#adm').hidden=!D.admin;render()}
-function onCred(r){token=r.credential;refresh().catch(()=>{})}
+const CATS=[['general','🧾','General'],['food','🍽️','Dining out'],['groceries','🛒','Groceries'],['rent','🏠','Rent'],['utilities','💡','Utilities'],['internet','🌐','Internet'],['transport','🚌','Transport'],['fuel','⛽','Fuel'],['entertainment','🎬','Entertainment'],['medical','💊','Medical'],['shopping','🛍️','Shopping'],['travel','✈️','Travel'],['other','📦','Other']];
+const TYPES={home:'🏠',trip:'✈️',couple:'❤️',other:'📁',friend:'👤'};
+const CURS=['PKR','USD','EUR','GBP','INR','AED','SAR','CAD','AUD'];
+let T=null,D=null,V={t:'dash'},ME='';const OPEN=new Set();
+const round=n=>Math.round(n*100)/100;
+const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
+function fmt(n,c){try{return new Intl.NumberFormat(undefined,{style:'currency',currency:c||'PKR'}).format(n)}catch(e){return (c||'')+' '+n.toFixed(2)}}
+function h(t,p,...k){const e=document.createElement(t);for(const a in(p||{})){const v=p[a];if(a==='class')e.className=v;else if(a.slice(0,2)==='on')e[a]=v;else if(a==='value')e.value=v;else if(a==='checked')e.checked=!!v;else if(v!=null&&v!==false)e.setAttribute(a,v)}
+ k.flat(9).forEach(c=>{if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(String(c)))});return e}
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,4500)}
+/* ---------- API ---------- */
+async function api(body){let j;
+ try{const r=await fetch(API,{method:'POST',body:JSON.stringify({token:T,...body})});j=await r.json()}catch(e){toast('Network masla — dobara try karein');throw e}
+ if(j.error==='auth'){signedOut('Session khatam ho gaya, dobara sign in karein.');throw new Error('auth')}
+ if(j.error){toast(j.error);throw new Error(j.error)}return j}
+async function act(action,data){const j=await api({action,data});load(j);return j.result}
+function load(j){D=j;ME=j.me.email;
+ D.byG={};D.groups.forEach(g=>{g.members=[];D.byG[g.id]=g});D.members.forEach(m=>{const g=D.byG[m.groupId];if(g)g.members.push(m.email)});
+ D.tx={};D.txns.forEach(t=>(D.tx[t.groupId]=D.tx[t.groupId]||[]).push(t));
+ D.names={};D.members.forEach(m=>D.names[m.email]=m.name);for(const e in D.users)if(D.users[e].name)D.names[e]=D.users[e].name;
+ D.cm={};D.comments.forEach(c=>(D.cm[c.txnId]=D.cm[c.txnId]||[]).push(c));
+ if(V.t==='group'&&!D.byG[V.id])V={t:'dash'};render()}
+const nm=e=>e===ME?'You':(D.names[e]||String(e).split('@')[0]);
+const live=gid=>(D.tx[gid]||[]).filter(t=>!t.deleted);
+const canWrite=g=>!g.adminMode||g.admin===ME;
+const gname=g=>g.type==='friend'?nm(g.members.find(e=>e!==ME)||ME):g.name;
+/* ---------- Balances ---------- */
+function net(tx){const n={};tx.forEach(t=>{for(const p in t.payers)n[p]=(n[p]||0)+t.payers[p];for(const s in t.shares)n[s]=(n[s]||0)-t.shares[s]});return n}
+function pairs(tx){const o={};
+ tx.forEach(t=>{const tot=sum(t.payers);for(const s in t.shares)for(const p in t.payers){if(s===p)continue;const k=s+'>'+p;o[k]=(o[k]||0)+t.shares[s]*t.payers[p]/tot}});
+ const res=[],seen={};
+ for(const k in o){if(seen[k])continue;const [a,b]=k.split('>'),r=b+'>'+a;seen[k]=seen[r]=1;const d=o[k]-(o[r]||0);
+  if(d>.005)res.push({from:a,to:b,amt:d});else if(d<-.005)res.push({from:b,to:a,amt:-d})}return res}
+function simplify(n){const cr=[],de=[];for(const k in n){if(n[k]>.005)cr.push([k,n[k]]);else if(n[k]<-.005)de.push([k,-n[k]])}
+ cr.sort((a,b)=>b[1]-a[1]);de.sort((a,b)=>b[1]-a[1]);const r=[];let i=0,j=0;
+ while(i<cr.length&&j<de.length){const x=Math.min(cr[i][1],de[j][1]);r.push({from:de[j][0],to:cr[i][0],amt:x});cr[i][1]-=x;de[j][1]-=x;if(cr[i][1]<.005)i++;if(de[j][1]<.005)j++}return r}
+const debts=g=>{const t=live(g.id);return g.simplify?simplify(net(t)):pairs(t)};
+function myDebts(){const m={};
+ D.groups.forEach(g=>debts(g).forEach(d=>{let o,a;if(d.from===ME){o=d.to;a=-d.amt}else if(d.to===ME){o=d.from;a=d.amt}else return;
+  const k=o+'|'+g.currency;const x=m[k]=m[k]||{email:o,cur:g.currency,amt:0,gs:[]};x.amt+=a;x.gs.push({g,amt:a})}));return Object.values(m)}
+function friends(){const m={};D.groups.forEach(g=>g.members.forEach(e=>{if(e===ME)return;const f=m[e]=m[e]||{email:e,gid:null};if(g.type==='friend')f.gid=g.id}));
+ return Object.values(m).sort((a,b)=>nm(a.email).localeCompare(nm(b.email)))}
+/* ---------- Modal ---------- */
+function closeModal(){const o=$('#ov');if(o)o.remove()}
+function modal(title,body,btns){closeModal();document.body.append(h('div',{class:'ov',id:'ov'},h('div',{class:'md'},h('div',{class:'mh'},h('b',null,title),h('button',{class:'x',onclick:closeModal},'✕')),h('div',{class:'mb'},body),h('div',{class:'mf'},btns))))}
+const go=v=>{V=v;render();scrollTo(0,0)};
+function sel(opts,val){const s=h('select',null,opts.map(o=>h('option',{value:o[0]},o[1])));if(val!=null)s.value=val;return s}
+const fixShares=(sh,A)=>{const k=Object.keys(sh);let r={};k.forEach(e=>r[e]=round(sh[e]));const d=round(A-sum(r));if(k.length&&d)r[k[0]]=round(r[k[0]]+d);k.forEach(e=>{if(r[e]<=0)delete r[e]});return r};
+/* ---------- Expense modal ---------- */
+function expenseModal(gid,t){
+ const wr=D.groups.filter(canWrite);if(!wr.length){toast('Aap kisi group mein expense add nahi kar sakte');return}
+ const g0=D.byG[gid]&&canWrite(D.byG[gid])?D.byG[gid]:wr[0];
+ const gs=sel(wr.map(g=>[g.id,(TYPES[g.type]||'')+' '+gname(g)]),g0.id);
+ const desc=h('input',{placeholder:'Description (e.g. Bijli bill)',value:t?t.description:''});
+ const amt=h('input',{type:'number',step:'0.01',min:'0',placeholder:'0.00',value:t?t.amount:''});
+ const cat=sel(CATS.map(c=>[c[0],c[1]+' '+c[2]]),t?t.category:'general');
+ const date=h('input',{type:'date',value:t?t.date:new Date().toISOString().slice(0,10)});
+ const notes=h('textarea',{rows:2,placeholder:'Notes (optional)'});notes.value=t?t.notes||'':'';
+ const rep=sel([['none','Repeat: kabhi nahi'],['weekly','Har hafta'],['monthly','Har mahina'],['yearly','Har saal']],t?t.repeat:'none');
+ const pay=h('select'),payBox=h('div'),splitBox=h('div'),st=sel([['eq','Split equally'],['ex','Unequally (exact amounts)'],['pc','By percentages'],['sh','By shares'],['adj','By adjustment']]),status=h('div',{class:'mut'});
+ const g=()=>D.byG[gs.value];
+ const tyInit=t?(t.splitType==='eq'||t.splitType==='pc'?t.splitType:'ex'):'eq';st.value=tyInit;
+ let first=true;
+ function build(){
+  const ms=g().members,oldPay=pay.value;
+  pay.replaceChildren(...ms.map(e=>h('option',{value:e},nm(e)==='You'?'You':nm(e))),h('option',{value:'__multi'},'Multiple people…'));
+  if(first&&t){pay.value=Object.keys(t.payers).length>1?'__multi':Object.keys(t.payers)[0]}else pay.value=ms.includes(oldPay)||oldPay==='__multi'?oldPay:ME;
+  drawPay();drawSplit()}
+ function drawPay(){payBox.replaceChildren();if(pay.value!=='__multi')return;
+  g().members.forEach(e=>{const i=h('input',{type:'number',step:'0.01',min:'0',placeholder:'0.00','data-e':e,value:first&&t&&t.payers[e]?t.payers[e]:''});payBox.append(h('div',{class:'pr'},h('div',{class:'g'},nm(e)+' paid'),i))})}
+ function drawSplit(){const old={};splitBox.querySelectorAll('.pr').forEach(r=>old[r.dataset.e]={on:r.querySelector('[type=checkbox]').checked,v:r.querySelector('[type=number]').value});
+  const ty=st.value,A=parseFloat(amt.value)||0;splitBox.replaceChildren();
+  g().members.forEach(e=>{let o=old[e];if(first&&t){const s=t.shares[e];o={on:s!=null,v:s==null?'':(ty==='pc'?round(s/t.amount*100):s)}}
+   const cb=h('input',{type:'checkbox',checked:o?o.on:true,onchange:chk}),n=h('input',{type:'number',step:'0.01',style:'width:95px',placeholder:ty==='pc'?'%':ty==='sh'?'shares':ty==='adj'?'+/-':'amt',value:o?o.v:'',oninput:chk});
+   n.hidden=ty==='eq';n.style.display=ty==='eq'?'none':'';
+   splitBox.append(h('label',{class:'pr','data-e':e},cb,h('span',{class:'g'},nm(e)),n))});first=false;chk()}
+ function compute(){const A=round(parseFloat(amt.value));if(!(A>0))throw new Error('Amount daalein');
+  const payers={};
+  if(pay.value==='__multi'){payBox.querySelectorAll('[data-e]').forEach(i=>{const v=parseFloat(i.value);if(v>0)payers[i.dataset.e]=round(v)});if(Math.abs(sum(payers)-A)>.009)throw new Error('Payers ka total '+round(sum(payers))+' hai, '+A+' hona chahiye')}
+  else payers[pay.value]=A;
+  const rows=[...splitBox.querySelectorAll('.pr')].filter(r=>r.querySelector('[type=checkbox]').checked);
+  if(!rows.length)throw new Error('Kam az kam ek banda split mein select karein');
+  const ty=st.value,v=r=>parseFloat(r.querySelector('[type=number]').value)||0,sh={},tot=rows.reduce((a,r)=>a+v(r),0);
+  if(ty==='eq')rows.forEach(r=>sh[r.dataset.e]=A/rows.length);
+  else if(ty==='ex'){rows.forEach(r=>sh[r.dataset.e]=v(r));if(Math.abs(tot-A)>.009)throw new Error('Amounts ka total '+round(tot)+' hai, '+A+' hona chahiye')}
+  else if(ty==='pc'){if(Math.abs(tot-100)>.009)throw new Error('Percentages ka total '+round(tot)+' hai, 100 hona chahiye');rows.forEach(r=>sh[r.dataset.e]=A*v(r)/100)}
+  else if(ty==='sh'){if(!(tot>0))throw new Error('Shares daalein');rows.forEach(r=>sh[r.dataset.e]=A*v(r)/tot)}
+  else{if(tot>A+.009)throw new Error('Adjustments amount se zyada hain');rows.forEach(r=>sh[r.dataset.e]=(A-tot)/rows.length+v(r))}
+  return {A,payers,shares:fixShares(sh,A)}}
+ function chk(){try{const c=compute();status.className='mut';status.textContent=Object.keys(c.shares).map(e=>nm(e)+': '+fmt(c.shares[e],g().currency)).join(' · ')}catch(e){status.className='mut neg';status.textContent=e.message}}
+ gs.onchange=()=>{first=false;build()};pay.onchange=drawPay;st.onchange=drawSplit;amt.oninput=chk;
+ build();
+ const save=h('button',{class:'bg',onclick:async()=>{try{const c=compute();if(!desc.value.trim())throw new Error('Description likhein');
+   await act('saveTxn',{id:t?t.id:undefined,groupId:gs.value,description:desc.value,amount:c.A,payers:c.payers,shares:c.shares,splitType:st.value,category:cat.value,date:date.value,notes:notes.value,repeat:rep.value});closeModal()}catch(e){if(e.message!=='auth')toast(e.message)}}},'Save');
+ modal(t?'Edit expense':'Add an expense',[h('label',null,'Group',gs),desc,h('div',{class:'row2'},amt,cat),h('div',{class:'row2'},date,rep),h('label',null,'Paid by',pay),payBox,st,splitBox,status,notes],[h('button',{onclick:closeModal},'Cancel'),save])}
+/* ---------- Settle up ---------- */
+function settleModal(gid,from,to,amount){
+ const wr=D.groups.filter(canWrite);if(!wr.length){toast('Aap kisi group mein payment record nahi kar sakte');return}
+ const g0=D.byG[gid]&&canWrite(D.byG[gid])?D.byG[gid]:wr[0];
+ const gs=sel(wr.map(g=>[g.id,gname(g)]),g0.id),f=h('select'),to2=h('select');
+ const amt=h('input',{type:'number',step:'0.01',min:'0',value:amount?round(amount):'',placeholder:'Amount'}),date=h('input',{type:'date',value:new Date().toISOString().slice(0,10)});
+ const fill=()=>{const g=D.byG[gs.value];[f,to2].forEach(s=>s.replaceChildren(...g.members.map(e=>h('option',{value:e},nm(e)))));f.value=from&&g.members.includes(from)?from:ME;to2.value=to&&g.members.includes(to)?to:(g.members.find(e=>e!==f.value)||f.value)};
+ gs.onchange=fill;fill();
+ modal('Settle up',[h('label',null,'Group',gs),h('div',{class:'row2'},f,h('div',{style:'text-align:center;align-self:center'},'ne paid kiya →'),to2),amt,date],
+  [h('button',{onclick:closeModal},'Cancel'),h('button',{class:'bg',onclick:async()=>{try{const A=round(parseFloat(amt.value));if(!(A>0))throw new Error('Amount daalein');if(f.value===to2.value)throw new Error('Dono alag hone chahiye');
+   await act('saveTxn',{groupId:gs.value,description:'Payment',isPayment:true,amount:A,payers:{[f.value]:A},shares:{[to2.value]:A},splitType:'ex',date:date.value});closeModal()}catch(e){if(e.message!=='auth')toast(e.message)}}},'Save')])}
+/* ---------- Group / friend modals ---------- */
+function groupModal(g){
+ const name=h('input',{placeholder:'Group ka naam (e.g. Flat 12)',value:g?g.name:''}),type=sel([['home','🏠 Home'],['trip','✈️ Trip'],['couple','❤️ Couple'],['other','📁 Other']],g?g.type:'home');
+ const cur=sel(CURS.map(c=>[c,c]),g?g.currency:'PKR'),simp=h('input',{type:'checkbox',checked:g?g.simplify:true});
+ const am=h('input',{type:'checkbox',checked:g?g.adminMode:false,disabled:g&&g.createdBy!==ME});
+ const mem=h('textarea',{rows:3,placeholder:'Members ki emails (comma ya nayi line se alag)'});
+ const body=[name,h('div',{class:'row2'},type,cur),h('label',{class:'ck'},simp,'Simplify group debts'),
+  h('label',{class:'ck'},am,h('span',null,h('b',null,'Admin mode'),h('br'),h('span',{class:'mut'},'Sirf ek admin expenses add/edit/delete kar sakta hai. Baaki sab sirf dekh aur comment kar sakte hain.')))];
+ let adm=null;
+ if(g&&g.adminMode&&(g.admin===ME||g.createdBy===ME)){adm=sel(g.members.map(e=>[e,nm(e)]),g.admin);body.push(h('label',null,'Admin',adm))}
+ if(!g)body.push(mem);
+ const btns=[];
+ if(g&&g.createdBy===ME)btns.push(h('button',{style:'margin-right:auto;color:var(--neg)',onclick:async()=>{if(confirm('Ye group delete kar dein?')){try{await act('deleteGroup',{id:g.id});closeModal();go({t:'dash'})}catch(e){}}}},'Delete group'));
+ btns.push(h('button',{onclick:closeModal},'Cancel'),h('button',{class:'bg',onclick:async()=>{try{
+  const d={name:name.value,type:type.value,currency:cur.value,simplify:simp.checked,adminMode:am.checked};
+  if(g){d.id=g.id;await act('updateGroup',d);if(adm&&adm.value!==g.admin&&am.checked)await act('setAdmin',{groupId:g.id,email:adm.value})}
+  else{d.members=mem.value.split(/[\s,;]+/).filter(Boolean).map(e=>({email:e}));const id=await act('createGroup',d);go({t:'group',id})}
+  closeModal()}catch(e){if(e.message!=='auth')toast(e.message)}}},'Save'));
+ modal(g?'Group settings':'Create a group',body,btns)}
+function memberModal(g){const em=h('input',{type:'email',placeholder:'Email (Gmail)'}),n=h('input',{placeholder:'Naam (optional)'});
+ modal('Add member',[em,n,h('div',{class:'mut'},'Unhein email aayegi. Wo apne Google account se sign in kar ke group dekh lenge.')],[h('button',{onclick:closeModal},'Cancel'),h('button',{class:'bg',onclick:async()=>{try{await act('addMember',{groupId:g.id,email:em.value,name:n.value});closeModal()}catch(e){}}},'Add')])}
+function friendModal(){const em=h('input',{type:'email',placeholder:'Friend ki email'}),n=h('input',{placeholder:'Naam'});
+ modal('Add a friend',[em,n],[h('button',{onclick:closeModal},'Cancel'),h('button',{class:'bg',onclick:async()=>{try{await openFriend(em.value.trim().toLowerCase(),n.value);closeModal()}catch(e){}}},'Add')])}
+async function openFriend(email,name){
+ let g=D.groups.find(x=>x.type==='friend'&&x.members.includes(email)&&x.members.length===2);
+ if(!g){const id=await act('createGroup',{name:'Friend',type:'friend',currency:'PKR',simplify:true,adminMode:false,members:[{email,name}]});go({t:'group',id})}else go({t:'group',id:g.id})}
+/* ---------- Views ---------- */
+function renderSide(){const s=$('#side');s.replaceChildren();
+ const it=(l,i,v,on)=>h('a',{class:'nv'+(on?' on':''),onclick:()=>go(v)},i+' '+l);
+ s.append(it('Dashboard','📊',{t:'dash'},V.t==='dash'),it('Recent activity','🚩',{t:'act'},V.t==='act'),h('div',{class:'sh'},'GROUPS',h('a',{onclick:()=>groupModal()},'+ add')));
+ D.groups.filter(g=>g.type!=='friend').forEach(g=>s.append(it(g.name,TYPES[g.type]||'📁',{t:'group',id:g.id},V.t==='group'&&V.id===g.id)));
+ s.append(h('div',{class:'sh'},'FRIENDS',h('a',{onclick:friendModal},'+ add')));
+ friends().forEach(f=>s.append(it(nm(f.email),'👤',f.gid?{t:'group',id:f.gid}:{t:'friend',id:f.email},(V.t==='group'&&V.id===f.gid)||(V.t==='friend'&&V.id===f.email))))}
+function render(){$('#login').hidden=true;$('#app').hidden=false;$('#hr').hidden=false;$('#who').textContent=D.me.name;renderSide();
+ const m=$('#main');m.replaceChildren();
+ if(V.t==='group'&&D.byG[V.id])groupView(m,D.byG[V.id]);else if(V.t==='friend')friendView(m,V.id);else if(V.t==='act')actView(m);else dashView(m)}
+const av=e=>h('div',{class:'av'},nm(e).trim().charAt(0).toUpperCase());
+function personRow(x){const owe=x.amt<0;
+ return h('div',{class:'pr'},av(x.email),h('div',{class:'g'},h('div',null,nm(x.email)),h('div',{class:'mut'},x.gs.map(y=>gname(y.g)).join(', '))),
+  h('div',{class:owe?'neg':'pos'},(owe?'you owe ':'owes you ')+fmt(Math.abs(x.amt),x.cur)),
+  owe?h('button',{class:'bg',onclick:()=>settleModal(x.gs[0].g.id,ME,x.email,-x.amt)},'Settle'):h('button',{onclick:()=>remind(x.gs.find(y=>y.amt>0).g.id,x.email)},'Remind'))}
+async function remind(gid,email){try{await api({action:'remind',data:{groupId:gid,email}});toast('Reminder email bhej di gayi')}catch(e){}}
+function dashView(m){const L=myDebts(),cur={};
+ L.forEach(x=>{const c=cur[x.cur]=cur[x.cur]||{owe:0,owed:0};if(x.amt>0)c.owed+=x.amt;else c.owe-=x.amt});
+ m.append(h('div',{class:'top'},h('h2',null,'Dashboard'),h('div',null,h('button',{class:'bo',onclick:()=>expenseModal()},'Add an expense'),h('button',{class:'bg',onclick:()=>settleModal()},'Settle up'))));
+ const sm=h('div',{class:'sum'}),cs=Object.keys(cur);
+ if(!cs.length)sm.append(h('div',{class:'bx',style:'grid-column:1/-1'},h('b',null,D.groups.length?'You are all settled up! 🎉':'Pehle ek group banayein (left side mein + add)')));
+ cs.forEach(c=>{const x=cur[c],n=x.owed-x.owe;sm.append(h('div',{class:'bx'},h('div',{class:'mut'},'total balance '+c),h('b',{class:n>=0?'pos':'neg'},(n>=0?'+':'-')+fmt(Math.abs(n),c))),h('div',{class:'bx'},h('div',{class:'mut'},'you owe'),h('b',{class:'neg'},fmt(x.owe,c))),h('div',{class:'bx'},h('div',{class:'mut'},'you are owed'),h('b',{class:'pos'},fmt(x.owed,c))))});
+ m.append(sm);const col=(t,l)=>h('div',null,h('h3',null,t),l.length?l.map(personRow):h('div',{class:'mut'},'Kuch nahi'));
+ m.append(h('div',{class:'two'},col('YOU OWE',L.filter(x=>x.amt<-.005)),col('YOU ARE OWED',L.filter(x=>x.amt>.005))))}
+function friendView(m,email){const L=myDebts().filter(x=>x.email===email);
+ m.append(h('div',{class:'top'},h('h2',null,'👤 '+nm(email)),h('button',{class:'bo',onclick:()=>openFriend(email)},'Add expense / settle directly')));
+ if(!L.length)m.append(h('div',{class:'mut'},'Aap dono ke beech sab settle hai.'));
+ L.forEach(x=>x.gs.forEach(y=>m.append(h('div',{class:'pr',style:'cursor:pointer',onclick:()=>go({t:'group',id:y.g.id})},h('div',{class:'g'},gname(y.g)),h('div',{class:y.amt<0?'neg':'pos'},(y.amt<0?'you owe ':'owes you ')+fmt(Math.abs(y.amt),y.g.currency))))))}
+function actView(m){m.append(h('div',{class:'top'},h('h2',null,'Recent activity')));
+ if(!D.activity.length)m.append(h('div',{class:'mut'},'Abhi kuch nahi.'));
+ D.activity.forEach(a=>m.append(h('div',{class:'pr'},h('div',{class:'g'},h('div',null,a.text),h('div',{class:'mut'},(D.byG[a.groupId]?gname(D.byG[a.groupId]):'')+' · '+new Date(a.ts).toLocaleString())))))}
+function groupView(m,g){const wr=canWrite(g),cur=g.currency;
+ m.append(h('div',{class:'top'},h('div',null,h('h2',null,(TYPES[g.type]||'')+' '+gname(g)),g.adminMode?h('span',{class:'tag'},'Admin mode · admin: '+nm(g.admin)):null),
+  h('div',null,wr?h('button',{class:'bo',onclick:()=>expenseModal(g.id)},'Add an expense'):null,wr?h('button',{class:'bg',onclick:()=>settleModal(g.id)},'Settle up'):null)));
+ if(!wr)m.append(h('div',{class:'note'},'🔒 Admin mode on hai: sirf '+nm(g.admin)+' expenses add/edit kar sakta hai. Aap sab dekh sakte hain aur comment kar sakte hain.'));
+ const q=h('input',{placeholder:'Search expenses',style:'width:100%;margin-bottom:6px'}),delCk=h('input',{type:'checkbox'}),list=h('div');
+ const draw=()=>{list.replaceChildren();const s=q.value.toLowerCase();
+  const tx=(D.tx[g.id]||[]).filter(t=>(delCk.checked||!t.deleted)&&(!s||t.description.toLowerCase().includes(s))).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt);
+  if(!tx.length)list.append(h('div',{class:'mut',style:'padding:14px'},'Koi expense nahi.'));
+  let mo='';tx.forEach(t=>{const k=new Date(t.date+'T00:00:00').toLocaleString(undefined,{month:'long',year:'numeric'});if(k!==mo){mo=k;list.append(h('div',{class:'mo'},k))}list.append(expRow(g,t,wr,draw))})};
+ q.oninput=draw;draw();
+ const left=h('div',null,q,h('label',{class:'ck mut',style:'margin-bottom:6px'},delCk,'Deleted dikhayein'),list);delCk.onchange=draw;
+ const right=h('div');right.append(h('h3',null,'GROUP BALANCES'));
+ const n=net(live(g.id));g.members.forEach(e=>{const v=n[e]||0;right.append(h('div',{class:'pr'},av(e),h('div',{class:'g'},nm(e)),h('div',{class:v>.005?'pos':v<-.005?'neg':'mut'},v>.005?'gets '+fmt(v,cur):v<-.005?'owes '+fmt(-v,cur):'settled')))});
+ right.append(h('h3',null,'WHO PAYS WHOM'));const D2=debts(g);if(!D2.length)right.append(h('div',{class:'mut'},'Sab settle hai'));
+ D2.forEach(d=>right.append(h('div',{class:'pr'},h('div',{class:'g'},h('div',null,nm(d.from)+' → '+nm(d.to)),h('div',{class:d.from===ME?'neg':d.to===ME?'pos':'mut'},fmt(d.amt,cur))),
+  d.to===ME?h('button',{onclick:()=>remind(g.id,d.from)},'Remind'):null,(wr&&(d.from===ME||d.to===ME))?h('button',{class:'bg',onclick:()=>settleModal(g.id,d.from,d.to,d.amt)},'Settle'):null)));
+ right.append(h('h3',null,'MEMBERS'));
+ g.members.forEach(e=>right.append(h('div',{class:'pr'},h('div',{class:'g'},h('div',null,nm(e)),h('div',{class:'mut'},e+(g.adminMode&&g.admin===e?' · admin':''))),(e===ME||wr)&&g.type!=='friend'?h('button',{class:'x',title:e===ME?'Leave group':'Remove',onclick:async()=>{if(confirm(e===ME?'Group chhod dein?':'Is member ko nikal dein?')){try{await act('removeMember',{groupId:g.id,email:e})}catch(x){}}}},'✕'):null)));
+ const bt=h('div',{style:'display:flex;gap:6px;flex-wrap:wrap;margin-top:10px'});
+ if(wr&&g.type!=='friend')bt.append(h('button',{onclick:()=>memberModal(g)},'+ Add member'));
+ if(wr&&g.type!=='friend')bt.append(h('button',{onclick:()=>groupModal(g)},'⚙ Settings'));
+ bt.append(h('button',{onclick:()=>exportCsv(g)},'⬇ Export CSV'));right.append(bt);
+ m.append(h('div',{class:'cols'},left,right))}
+function expRow(g,t,wr,redraw){const cur=g.currency,mine=(t.payers[ME]||0)-(t.shares[ME]||0),involved=(ME in t.payers)||(ME in t.shares);
+ const d=new Date(t.date+'T00:00:00'),c=CATS.find(x=>x[0]===t.category);
+ const title=t.isPayment?nm(Object.keys(t.payers)[0])+' paid '+nm(Object.keys(t.shares)[0]):t.description;
+ const right=t.isPayment?h('div',{class:'mut'},fmt(t.amount,cur)):h('div',{style:'text-align:right'},h('div',{class:'mut'},t.isPayment?'':(Object.keys(t.payers).length>1?'multiple paid':nm(Object.keys(t.payers)[0])+' paid')+' '+fmt(t.amount,cur)),
+  involved?h('div',{class:mine>=0?'pos':'neg'},(mine>=0?'you lent ':'you borrowed ')+fmt(Math.abs(mine),cur)):h('div',{class:'mut'},'not involved'));
+ const box=h('div',{class:'ex',style:t.deleted?'opacity:.5':''});
+ const row=h('div',{class:'exr',onclick:()=>{OPEN.has(t.id)?OPEN.delete(t.id):OPEN.add(t.id);redraw()}},h('div',{class:'dt'},d.toLocaleString(undefined,{month:'short'}).toUpperCase(),h('b',null,d.getDate())),
+  h('div',{class:'ic'},t.isPayment?'💸':c?c[1]:'🧾'),h('div',{style:'flex:1;min-width:0'},h('div',null,title+(t.deleted?' (deleted)':'')),t.repeat&&t.repeat!=='none'?h('div',{class:'mut'},'🔁 '+t.repeat):null),right);
+ box.append(row);
+ if(OPEN.has(t.id)){const det=h('div',{class:'det'});
+  det.append(h('p',{class:'mut'},'Added by '+nm(t.createdBy)+(t.updatedBy?' · edited by '+nm(t.updatedBy):'')));
+  Object.keys(t.payers).forEach(e=>det.append(h('p',null,nm(e)+' paid '+fmt(t.payers[e],cur))));
+  if(!t.isPayment)Object.keys(t.shares).forEach(e=>det.append(h('p',null,nm(e)+(e===ME?' owe ':' owes ')+fmt(t.shares[e],cur))));
+  if(t.notes)det.append(h('p',null,'📝 '+t.notes));
+  if(wr){const b=h('div',{style:'margin:8px 0'});
+   if(t.deleted)b.append(h('button',{onclick:async e=>{e.stopPropagation();try{await act('restoreTxn',{groupId:g.id,id:t.id})}catch(x){}}},'Restore'));
+   else{if(!t.isPayment)b.append(h('button',{onclick:()=>expenseModal(g.id,t)},'Edit'));b.append(h('button',{style:'margin-left:6px;color:var(--neg)',onclick:async()=>{if(confirm('Delete kar dein?')){try{await act('deleteTxn',{groupId:g.id,id:t.id})}catch(x){}}}},'Delete'))}det.append(b)}
+  det.append(h('h3',null,'COMMENTS'));(D.cm[t.id]||[]).forEach(c=>det.append(h('p',null,h('b',null,nm(c.email)+': '),c.text)));
+  const ci=h('input',{placeholder:'Comment likhein…',style:'width:70%'});
+  det.append(h('div',null,ci,h('button',{class:'bg',onclick:async()=>{if(!ci.value.trim())return;try{await act('comment',{groupId:g.id,txnId:t.id,text:ci.value})}catch(x){}}},'Post')));box.append(det)}
+ return box}
+function exportCsv(g){const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+ const rows=[['Date','Description','Category','Amount','Currency','Paid by','Split between']];
+ live(g.id).sort((a,b)=>a.date.localeCompare(b.date)).forEach(t=>rows.push([t.date,t.description,t.category,t.amount,g.currency,Object.keys(t.payers).map(e=>nm(e)+' '+t.payers[e]).join(' / '),Object.keys(t.shares).map(e=>nm(e)+' '+t.shares[e]).join(' / ')]));
+ const a=h('a',{href:URL.createObjectURL(new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'})),download:gname(g)+'.csv'});document.body.append(a);a.click();a.remove()}
+/* ---------- Login ---------- */
+function signedOut(m){T=null;D=null;$('#app').hidden=true;$('#hr').hidden=true;closeModal();$('#login').hidden=false;$('#lm').textContent=m||'';if(window.google&&google.accounts)google.accounts.id.prompt()}
+$('#out').onclick=()=>{if(window.google)google.accounts.id.disableAutoSelect();signedOut('Aap sign out ho gaye.')};
 window.onload=()=>{
- if(CLIENT_ID.startsWith('PASTE')){say('index.html mein CLIENT_ID aur API set karein.');return}
- google.accounts.id.initialize({client_id:CLIENT_ID,callback:onCred,auto_select:true});
- google.accounts.id.renderButton($('#gbtn'),{theme:'outline',size:'large'});
- $('#login').hidden=false;google.accounts.id.prompt()};
-function balances(){const b={};D.members.forEach(m=>b[m.email]=0);
- D.expenses.forEach(e=>{b[e.paidBy]=(b[e.paidBy]||0)+e.amount;const s=shares(e);for(const k in s)b[k]=(b[k]||0)-s[k]});
- D.payments.forEach(p=>{b[p.from]=(b[p.from]||0)+p.amount;b[p.to]=(b[p.to]||0)-p.amount});return b}
-function render(){
- const b=balances(),bal=$('#bal');bal.replaceChildren();
- D.members.forEach(m=>{const v=b[m.email]||0,c=el('div','card row');c.append(el('span',null,nm(m.email)));
-  c.append(el('span',v>=.005?'pos':v<=-.005?'neg':'mut',v>=.005?'gets '+money(v):v<=-.005?'owes '+money(-v):'settled'));bal.append(c)});
- const sug=$('#sug');sug.replaceChildren();const cr=[],de=[];
- D.members.forEach(m=>{const v=b[m.email]||0;if(v>.005)cr.push([m.email,v]);else if(v<-.005)de.push([m.email,-v])});
- let i=0,j=0;while(i<cr.length&&j<de.length){const x=Math.min(cr[i][1],de[j][1]);
-  sug.append(el('div','mut','→ '+nm(de[j][0])+' ko '+nm(cr[i][0])+' ko '+money(x)+' dena chahiye'));cr[i][1]-=x;de[j][1]-=x;if(cr[i][1]<.005)i++;if(de[j][1]<.005)j++}
- const h=$('#hist');h.replaceChildren();
- const all=[...D.expenses.map(d=>({k:'e',d})),...D.payments.map(d=>({k:'p',d}))].sort((a,b)=>String(b.d.date).localeCompare(String(a.d.date)));
- if(!all.length)h.append(el('div','card mut','Abhi kuch nahi.'));
- all.forEach(({k,d})=>{const c=el('div','card row'),l=el('div');
-  if(k==='e'){l.append(el('div',null,d.title+' · '+money(d.amount)));l.append(el('div','mut',d.category+' · '+nm(d.paidBy)+' ne pay kiya · '+Object.keys(shares(d)).length+' log · '+d.date))}
-  else{l.append(el('div',null,nm(d.from)+' ne '+nm(d.to)+' ko '+money(d.amount)+' diye'));l.append(el('div','mut','Payment · '+d.date))}
-  c.append(l);
-  if(D.admin){const bx=el('div');
-   if(k==='e'){const ed=el('button','x','✎');ed.title='Edit';ed.onclick=()=>startEdit(d);bx.append(ed)}
-   const x=el('button','x','✕');x.title='Delete';x.onclick=()=>{if(x.dataset.s)refresh({action:k==='e'?'deleteExpense':'deletePayment',id:d.id});else{x.dataset.s=1;x.textContent='Pakka?'}};bx.append(x);c.append(bx)}
-  h.append(c)});
- if(D.admin)adminUI()}
-function adminUI(){
- const keep={};['#p','#f','#to'].forEach(s=>keep[s]=$(s).value);
- ['#p','#f','#to'].forEach(s=>{const e=$(s);e.replaceChildren();D.members.forEach(m=>{const o=el('option',null,nm(m.email));o.value=m.email;e.append(o)});if(keep[s])e.value=keep[s]});
- const ml=$('#ml');ml.replaceChildren();
- D.members.forEach(m=>{const c=el('div','card row');c.append(el('span',null,(m.name||'')+' · '+m.email));
-  if(m.email!==D.me){const x=el('button','x','✕');x.onclick=()=>{if(x.dataset.s)refresh({action:'removeMember',email:m.email});else{x.dataset.s=1;x.textContent='Pakka?'}};c.append(x)}ml.append(c)});
- buildSplit()}
-function buildSplit(pre){
- const sp=$('#sp'),old={};sp.querySelectorAll('.sr').forEach(r=>{old[r.dataset.e]={on:r.querySelector('[type=checkbox]').checked,v:r.querySelector('[type=number]').value}});
- const first=!sp.children.length,type=$('#st').value;sp.replaceChildren();
- D.members.forEach(m=>{const r=el('div','sr');r.dataset.e=m.email;const l=el('label'),cb=el('input');cb.type='checkbox';
-  const o=(pre&&pre[m.email]!=null)?{on:true,v:pre[m.email]}:pre?{on:false,v:''}:old[m.email];
-  cb.checked=o?o.on:first;l.append(cb,nm(m.email));const n=el('input');n.type='number';n.step='0.01';n.min='0';n.value=o?o.v:'';
-  n.placeholder=type==='pc'?'%':'amt';n.hidden=type==='eq';r.append(l,n);sp.append(r)})}
-$('#st').onchange=()=>buildSplit();
-function calc(){const amt=parseFloat($('#a').value),type=$('#st').value,rs=[...$('#sp').querySelectorAll('.sr')].filter(r=>r.querySelector('[type=checkbox]').checked);
- if(!rs.length){$('#chk').textContent='Kam az kam ek banda select karein.';return null}
- const s={};
- if(type==='eq'){const base=Math.floor(amt*100/rs.length)/100;let rem=Math.round((amt-base*rs.length)*100);rs.forEach(r=>{s[r.dataset.e]=base+(rem-->0?.01:0)})}
- else{const vals=rs.map(r=>parseFloat(r.querySelector('[type=number]').value)||0),tot=vals.reduce((a,b)=>a+b,0);
-  if(type==='ex'){if(Math.abs(tot-amt)>.009){$('#chk').textContent='Amounts ka total '+money(tot)+' hai, '+money(amt)+' hona chahiye.';return null}rs.forEach((r,i)=>s[r.dataset.e]=vals[i])}
-  else{if(Math.abs(tot-100)>.009){$('#chk').textContent='Percentages ka total '+money(tot)+' hai, 100 hona chahiye.';return null}
-   rs.forEach((r,i)=>s[r.dataset.e]=Math.round(amt*vals[i])/100)}}
- $('#chk').textContent='';return s}
-$('#ef').onsubmit=async e=>{e.preventDefault();const s=calc();if(!s)return;
- const d={id:editing,title:$('#t').value.trim(),amount:parseFloat($('#a').value),paidBy:$('#p').value,category:$('#c').value,date:$('#d').value||undefined,shares:s};
- await refresh({action:editing?'updateExpense':'addExpense',data:d});resetForm()};
-function resetForm(){editing=null;$('#ef').reset();$('#eh').textContent='Add expense';$('#sb').textContent='Add expense';$('#cx').hidden=true;$('#sp').replaceChildren();buildSplit()}
-$('#cx').onclick=resetForm;
-function startEdit(d){editing=d.id;$('#t').value=d.title;$('#a').value=d.amount;$('#p').value=d.paidBy;$('#c').value=d.category;$('#d').value=d.date;
- $('#st').value='ex';buildSplit(shares(d));$('#eh').textContent='Edit expense';$('#sb').textContent='Save changes';$('#cx').hidden=false;$('#ef').scrollIntoView({behavior:'smooth'})}
-$('#pf').onsubmit=async e=>{e.preventDefault();if($('#f').value===$('#to').value){say('Dono alag hone chahiye.');return}
- await refresh({action:'addPayment',data:{from:$('#f').value,to:$('#to').value,amount:parseFloat($('#pa').value)}});$('#pa').value=''};
-$('#mf').onsubmit=async e=>{e.preventDefault();await refresh({action:'addMember',email:$('#me').value,name:$('#mn').value});$('#mf').reset()};
+ if(CLIENT_ID.startsWith('PASTE')||API.startsWith('PASTE')){$('#login').hidden=false;$('#lm').textContent='index.html mein CLIENT_ID aur API set karein.';return}
+ google.accounts.id.initialize({client_id:CLIENT_ID,auto_select:true,callback:async r=>{T=r.credential;try{load(await api({action:'load'}))}catch(e){}}});
+ google.accounts.id.renderButton($('#gbtn'),{theme:'outline',size:'large'});$('#login').hidden=false;google.accounts.id.prompt()};
 </script></body></html>
