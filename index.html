@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Flat Split</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+:root{--bg:#fff;--fg:#1c1c1e;--mut:#6b6b70;--card:#f4f4f6;--line:#e2e2e6;--acc:#1d9e75;--neg:#d4452f}
+@media (prefers-color-scheme:dark){:root{--bg:#17171a;--fg:#f0f0f2;--mut:#9a9aa2;--card:#222226;--line:#34343a;--acc:#3ccf9f;--neg:#ff7a63}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0}h2{font-size:14px;margin:24px 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.card{background:var(--card);border-radius:12px;padding:12px 14px;margin:8px 0}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.pos{color:var(--acc);font-weight:600}.neg{color:var(--neg);font-weight:600}.mut{color:var(--mut);font-size:13px}
+input,select,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-width:100%}
+button{cursor:pointer;background:var(--acc);color:#fff;border:0;font-weight:600}button.g{background:var(--card);color:var(--fg);border:1px solid var(--line)}
+form{display:grid;gap:8px}.badge{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--acc);color:#fff}
+.x{background:none;color:var(--mut);border:0;padding:2px 6px}.sr{display:flex;gap:8px;align-items:center}.sr label{flex:1;display:flex;gap:6px;align-items:center}.sr input[type=number]{width:90px}
+#login{text-align:center;margin-top:60px}
+</style></head><body><main>
+<!-- ====== SETTINGS (sirf ye 2 cheezein badlein) ====== -->
+<script>
+const CLIENT_ID='PASTE_YOUR_GOOGLE_CLIENT_ID_HERE.apps.googleusercontent.com';
+const API='PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE';
+</script>
+<div class="row"><h1>🏠 Flat Split</h1><span id="role" class="badge" hidden></span></div>
+<div id="msg" class="mut"></div>
+<div id="login" hidden><p>Apne Google account se sign in karein</p><div id="gbtn"></div></div>
+<div id="app" hidden>
+<h2>Balances</h2><div id="bal"></div><div id="sug"></div>
+<div id="adm" hidden>
+<h2 id="eh">Add expense</h2>
+<form id="ef"><input id="t" placeholder="Kis cheez ka kharcha? (e.g. Bijli bill)" required>
+<div class="row"><input id="a" type="number" step="0.01" min="0.01" placeholder="Amount" required style="flex:1"><select id="p" style="flex:1"></select></div>
+<div class="row"><select id="c" style="flex:1"><option>Rent</option><option>Utilities</option><option>Groceries</option><option>Internet</option><option>Other</option></select><input id="d" type="date" style="flex:1"></div>
+<select id="st"><option value="eq">Split equally</option><option value="ex">Split by exact amounts</option><option value="pc">Split by percentages</option></select>
+<div id="sp"></div><div id="chk" class="mut"></div>
+<div class="row"><button id="sb">Add expense</button><button type="button" class="g" id="cx" hidden>Cancel edit</button></div></form>
+<h2>Record payment</h2>
+<form id="pf"><div class="row"><select id="f" style="flex:1"></select><span>→</span><select id="to" style="flex:1"></select></div>
+<input id="pa" type="number" step="0.01" min="0.01" placeholder="Amount" required><button>Save payment</button></form>
+<h2>Members</h2><div id="ml"></div>
+<form id="mf"><div class="row"><input id="me" type="email" placeholder="Email (Gmail)" required style="flex:2"><input id="mn" placeholder="Naam" style="flex:1"></div><button>Add member</button></form>
+</div>
+<h2>History</h2><div id="hist"></div>
+</div></main>
+<script>
+const $=s=>document.querySelector(s);
+let token=null,D=null,editing=null;
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const money=n=>(Math.round(n*100)/100).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const nm=em=>{const m=D&&D.members.find(x=>x.email===em);return m?(m.name||em)+(em===D.me?' (you)':''):em};
+const shares=e=>{try{return JSON.parse(e.shares)}catch(x){return {}}};
+function say(t){$('#msg').hidden=!t;$('#msg').textContent=t||''}
+async function api(body){
+ const r=await fetch(API,{method:'POST',body:JSON.stringify({token,...body})});
+ const j=await r.json();
+ if(j.error==='auth'){showLogin('Session khatam ho gaya, dobara sign in karein.');throw 0}
+ if(j.error==='notmember'){showLogin(j.email+' is group ka member nahi. Admin se kahein ke aap ki email add kare.');throw 0}
+ if(j.error){say(j.error);throw 0}
+ say('');return j}
+function showLogin(m){token=null;$('#app').hidden=true;$('#login').hidden=false;say(m||'');$('#role').hidden=true}
+async function refresh(body){D=await api(body||{action:'load'});$('#login').hidden=true;$('#app').hidden=false;
+ $('#role').hidden=false;$('#role').textContent=D.admin?'Admin':'View only';$('#adm').hidden=!D.admin;render()}
+function onCred(r){token=r.credential;refresh().catch(()=>{})}
+window.onload=()=>{
+ if(CLIENT_ID.startsWith('PASTE')){say('index.html mein CLIENT_ID aur API set karein.');return}
+ google.accounts.id.initialize({client_id:CLIENT_ID,callback:onCred,auto_select:true});
+ google.accounts.id.renderButton($('#gbtn'),{theme:'outline',size:'large'});
+ $('#login').hidden=false;google.accounts.id.prompt()};
+function balances(){const b={};D.members.forEach(m=>b[m.email]=0);
+ D.expenses.forEach(e=>{b[e.paidBy]=(b[e.paidBy]||0)+e.amount;const s=shares(e);for(const k in s)b[k]=(b[k]||0)-s[k]});
+ D.payments.forEach(p=>{b[p.from]=(b[p.from]||0)+p.amount;b[p.to]=(b[p.to]||0)-p.amount});return b}
+function render(){
+ const b=balances(),bal=$('#bal');bal.replaceChildren();
+ D.members.forEach(m=>{const v=b[m.email]||0,c=el('div','card row');c.append(el('span',null,nm(m.email)));
+  c.append(el('span',v>=.005?'pos':v<=-.005?'neg':'mut',v>=.005?'gets '+money(v):v<=-.005?'owes '+money(-v):'settled'));bal.append(c)});
+ const sug=$('#sug');sug.replaceChildren();const cr=[],de=[];
+ D.members.forEach(m=>{const v=b[m.email]||0;if(v>.005)cr.push([m.email,v]);else if(v<-.005)de.push([m.email,-v])});
+ let i=0,j=0;while(i<cr.length&&j<de.length){const x=Math.min(cr[i][1],de[j][1]);
+  sug.append(el('div','mut','→ '+nm(de[j][0])+' ko '+nm(cr[i][0])+' ko '+money(x)+' dena chahiye'));cr[i][1]-=x;de[j][1]-=x;if(cr[i][1]<.005)i++;if(de[j][1]<.005)j++}
+ const h=$('#hist');h.replaceChildren();
+ const all=[...D.expenses.map(d=>({k:'e',d})),...D.payments.map(d=>({k:'p',d}))].sort((a,b)=>String(b.d.date).localeCompare(String(a.d.date)));
+ if(!all.length)h.append(el('div','card mut','Abhi kuch nahi.'));
+ all.forEach(({k,d})=>{const c=el('div','card row'),l=el('div');
+  if(k==='e'){l.append(el('div',null,d.title+' · '+money(d.amount)));l.append(el('div','mut',d.category+' · '+nm(d.paidBy)+' ne pay kiya · '+Object.keys(shares(d)).length+' log · '+d.date))}
+  else{l.append(el('div',null,nm(d.from)+' ne '+nm(d.to)+' ko '+money(d.amount)+' diye'));l.append(el('div','mut','Payment · '+d.date))}
+  c.append(l);
+  if(D.admin){const bx=el('div');
+   if(k==='e'){const ed=el('button','x','✎');ed.title='Edit';ed.onclick=()=>startEdit(d);bx.append(ed)}
+   const x=el('button','x','✕');x.title='Delete';x.onclick=()=>{if(x.dataset.s)refresh({action:k==='e'?'deleteExpense':'deletePayment',id:d.id});else{x.dataset.s=1;x.textContent='Pakka?'}};bx.append(x);c.append(bx)}
+  h.append(c)});
+ if(D.admin)adminUI()}
+function adminUI(){
+ const keep={};['#p','#f','#to'].forEach(s=>keep[s]=$(s).value);
+ ['#p','#f','#to'].forEach(s=>{const e=$(s);e.replaceChildren();D.members.forEach(m=>{const o=el('option',null,nm(m.email));o.value=m.email;e.append(o)});if(keep[s])e.value=keep[s]});
+ const ml=$('#ml');ml.replaceChildren();
+ D.members.forEach(m=>{const c=el('div','card row');c.append(el('span',null,(m.name||'')+' · '+m.email));
+  if(m.email!==D.me){const x=el('button','x','✕');x.onclick=()=>{if(x.dataset.s)refresh({action:'removeMember',email:m.email});else{x.dataset.s=1;x.textContent='Pakka?'}};c.append(x)}ml.append(c)});
+ buildSplit()}
+function buildSplit(pre){
+ const sp=$('#sp'),old={};sp.querySelectorAll('.sr').forEach(r=>{old[r.dataset.e]={on:r.querySelector('[type=checkbox]').checked,v:r.querySelector('[type=number]').value}});
+ const first=!sp.children.length,type=$('#st').value;sp.replaceChildren();
+ D.members.forEach(m=>{const r=el('div','sr');r.dataset.e=m.email;const l=el('label'),cb=el('input');cb.type='checkbox';
+  const o=(pre&&pre[m.email]!=null)?{on:true,v:pre[m.email]}:pre?{on:false,v:''}:old[m.email];
+  cb.checked=o?o.on:first;l.append(cb,nm(m.email));const n=el('input');n.type='number';n.step='0.01';n.min='0';n.value=o?o.v:'';
+  n.placeholder=type==='pc'?'%':'amt';n.hidden=type==='eq';r.append(l,n);sp.append(r)})}
+$('#st').onchange=()=>buildSplit();
+function calc(){const amt=parseFloat($('#a').value),type=$('#st').value,rs=[...$('#sp').querySelectorAll('.sr')].filter(r=>r.querySelector('[type=checkbox]').checked);
+ if(!rs.length){$('#chk').textContent='Kam az kam ek banda select karein.';return null}
+ const s={};
+ if(type==='eq'){const base=Math.floor(amt*100/rs.length)/100;let rem=Math.round((amt-base*rs.length)*100);rs.forEach(r=>{s[r.dataset.e]=base+(rem-->0?.01:0)})}
+ else{const vals=rs.map(r=>parseFloat(r.querySelector('[type=number]').value)||0),tot=vals.reduce((a,b)=>a+b,0);
+  if(type==='ex'){if(Math.abs(tot-amt)>.009){$('#chk').textContent='Amounts ka total '+money(tot)+' hai, '+money(amt)+' hona chahiye.';return null}rs.forEach((r,i)=>s[r.dataset.e]=vals[i])}
+  else{if(Math.abs(tot-100)>.009){$('#chk').textContent='Percentages ka total '+money(tot)+' hai, 100 hona chahiye.';return null}
+   rs.forEach((r,i)=>s[r.dataset.e]=Math.round(amt*vals[i])/100)}}
+ $('#chk').textContent='';return s}
+$('#ef').onsubmit=async e=>{e.preventDefault();const s=calc();if(!s)return;
+ const d={id:editing,title:$('#t').value.trim(),amount:parseFloat($('#a').value),paidBy:$('#p').value,category:$('#c').value,date:$('#d').value||undefined,shares:s};
+ await refresh({action:editing?'updateExpense':'addExpense',data:d});resetForm()};
+function resetForm(){editing=null;$('#ef').reset();$('#eh').textContent='Add expense';$('#sb').textContent='Add expense';$('#cx').hidden=true;$('#sp').replaceChildren();buildSplit()}
+$('#cx').onclick=resetForm;
+function startEdit(d){editing=d.id;$('#t').value=d.title;$('#a').value=d.amount;$('#p').value=d.paidBy;$('#c').value=d.category;$('#d').value=d.date;
+ $('#st').value='ex';buildSplit(shares(d));$('#eh').textContent='Edit expense';$('#sb').textContent='Save changes';$('#cx').hidden=false;$('#ef').scrollIntoView({behavior:'smooth'})}
+$('#pf').onsubmit=async e=>{e.preventDefault();if($('#f').value===$('#to').value){say('Dono alag hone chahiye.');return}
+ await refresh({action:'addPayment',data:{from:$('#f').value,to:$('#to').value,amount:parseFloat($('#pa').value)}});$('#pa').value=''};
+$('#mf').onsubmit=async e=>{e.preventDefault();await refresh({action:'addMember',email:$('#me').value,name:$('#mn').value});$('#mf').reset()};
+</script></body></html>
