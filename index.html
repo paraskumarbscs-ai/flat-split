@@ -3,9 +3,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
-:root{--bg:#f4f4f4;--card:#fff;--fg:#222;--mut:#777;--line:#e3e3e3;--acc:#5bc5a7;--accd:#3ea88a;--org:#ff652f;--neg:#ff652f;--pos:#2e9e7d;--hov:#f0faf7}
-@media (prefers-color-scheme:dark){:root{--bg:#161618;--card:#222226;--fg:#eee;--mut:#9a9aa2;--line:#34343a;--hov:#1d2b27;--pos:#4fd1ac}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+:root{--bg:#f4f5f4;--card:#fff;--fg:#1f2326;--mut:#5f666b;--line:#dfe3e1;--acc:#23866a;--accd:#1b6f57;--org:#d9480f;--neg:#c2410c;--pos:#1f7a5c;--hov:#eef8f4}
+@media (prefers-color-scheme:dark){:root{--bg:#161618;--card:#222226;--fg:#eee;--mut:#a4a8ae;--line:#34343a;--hov:#1d2b27;--pos:#4fd1ac;--accd:#5bd1b0;--neg:#ff8a5c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 header{background:var(--acc);color:#fff;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;font-weight:700;font-size:18px}
 header span{font-weight:400;font-size:14px}header button{background:#fff3;border:0;color:#fff;border-radius:6px;padding:4px 10px;margin-left:8px;cursor:pointer}
 .app{display:grid;grid-template-columns:230px 1fr;gap:16px;max-width:1050px;margin:0 auto;padding:16px}
@@ -37,15 +37,28 @@ input,select,textarea{font:inherit;color:var(--fg);background:var(--card);border
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:8px;z-index:20;max-width:90%}
 #login{text-align:center;margin-top:80px}#login h1{font-size:34px;color:var(--accd)}
 @media(max-width:800px){.app{grid-template-columns:1fr}.cols,.two,.sum{grid-template-columns:1fr}}
+button,input,select,textarea{min-height:44px}input[type=checkbox]{min-height:0;width:20px;height:20px}.x{min-width:44px}
+:focus-visible{outline:3px solid #f5b301;outline-offset:2px}input.bad{border-color:var(--neg)}
+#busy{position:fixed;top:0;left:0;right:0;height:3px;z-index:30;background:linear-gradient(90deg,transparent,var(--org),transparent) no-repeat;background-size:40% 100%;animation:bz 1s linear infinite}
+@keyframes bz{from{background-position:-40% 0}to{background-position:140% 0}}
+.er{display:flex;align-items:center;gap:8px;margin-bottom:8px}.er input{flex:1}
+.lnk{border:0;background:none;color:var(--accd);font-weight:700;padding:6px 4px}.lbl{font-weight:700}.hint{color:var(--mut);font-size:13px}
+.md{max-height:calc(100vh - 40px);display:flex;flex-direction:column}.mb{overflow:auto}.mf{background:var(--card)}
+.fab{position:fixed;right:16px;bottom:20px;width:60px;height:60px;border-radius:50%;font-size:30px;padding:0;box-shadow:0 4px 12px #0004;z-index:8}
+@media(min-width:801px){.fab{display:none}}
+@media(max-width:800px){#side{display:flex;overflow-x:auto;gap:4px;align-items:center;white-space:nowrap}.nv{flex:none}.sh{flex:none;gap:6px;align-items:center;padding:4px 6px}#main{padding-bottom:90px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body>
 <script>
-// ====== SETTINGS (sirf ye 2 cheezein badlein) ======
+// ====== SETTINGS (only change these 2 values) ======
 const CLIENT_ID='940018487166-lpakv2v9od8t5qjtubg3atcolid28k9f.apps.googleusercontent.com';
-const API='https://script.google.com/macros/s/AKfycbzi015korKKtAZ9_ZO2PelRTcDYRBXBH0_IDj2DtiU0XZNk5IegbZxDiJjd043PEpzJEg/exec';
+const API='https://script.google.com/macros/s/AKfycbzi015korKKtAZ9_ZO2PelRTcDYRBXBH0_IDj2DtiU0XZNk5IegbZxDiJjd043PEpzJEg/exec
+';
 // ===================================================
 </script>
+<div id="busy" hidden></div>
 <header><div>🏠 Flat Split</div><div id="hr" hidden><span id="who"></span><button id="out">Sign out</button></div></header>
-<div id="login" hidden><h1>Flat Split</h1><p>Dosto ke sath kharche split karein</p><div id="gbtn" style="display:inline-block"></div><p id="lm" class="mut"></p></div>
+<div id="login" hidden><h1>🏠 Flat Split</h1><p>Split expenses with friends and flatmates.<br>Sign in with Google to continue.</p><div id="gbtn" style="display:inline-block"></div><p id="lm" class="mut"></p></div>
 <div class="app" id="app" hidden><nav id="side"></nav><section id="main"></section></div>
 <div id="toast" hidden></div>
 <script>
@@ -60,10 +73,11 @@ function fmt(n,c){try{return new Intl.NumberFormat(undefined,{style:'currency',c
 function h(t,p,...k){const e=document.createElement(t);for(const a in(p||{})){const v=p[a];if(a==='class')e.className=v;else if(a.slice(0,2)==='on')e[a]=v;else if(a==='value')e.value=v;else if(a==='checked')e.checked=!!v;else if(v!=null&&v!==false)e.setAttribute(a,v)}
  k.flat(9).forEach(c=>{if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(String(c)))});return e}
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,4500)}
+const busy=on=>{$('#busy').hidden=!on};
 /* ---------- API ---------- */
-async function api(body){let j;
- try{const r=await fetch(API,{method:'POST',body:JSON.stringify({token:T,...body})});j=await r.json()}catch(e){toast('Network masla — dobara try karein');throw e}
- if(j.error==='auth'){signedOut('Session khatam ho gaya, dobara sign in karein.');throw new Error('auth')}
+async function api(body){let j;busy(1);
+ try{const r=await fetch(API,{method:'POST',body:JSON.stringify({token:T,...body})});j=await r.json()}catch(e){busy(0);toast('Network problem — please try again');throw e}
+ busy(0);if(j.error==='auth'){signedOut('Your session expired. Please sign in again.');throw new Error('auth')}
  if(j.error){toast(j.error);throw new Error(j.error)}return j}
 async function act(action,data){const j=await api({action,data});load(j);return j.result}
 function load(j){D=j;ME=j.me.email;
@@ -94,21 +108,22 @@ function friends(){const m={};D.groups.forEach(g=>g.members.forEach(e=>{if(e===M
  return Object.values(m).sort((a,b)=>nm(a.email).localeCompare(nm(b.email)))}
 /* ---------- Modal ---------- */
 function closeModal(){const o=$('#ov');if(o)o.remove()}
-function modal(title,body,btns){closeModal();document.body.append(h('div',{class:'ov',id:'ov'},h('div',{class:'md'},h('div',{class:'mh'},h('b',null,title),h('button',{class:'x',onclick:closeModal},'✕')),h('div',{class:'mb'},body),h('div',{class:'mf'},btns))))}
+function modal(title,body,btns){closeModal();document.body.append(h('div',{class:'ov',id:'ov'},h('div',{class:'md',role:'dialog','aria-modal':'true','aria-label':title},h('div',{class:'mh'},h('b',null,title),h('button',{class:'x','aria-label':'Close',onclick:closeModal},'✕')),h('div',{class:'mb'},body),h('div',{class:'mf'},btns))));const f=document.querySelector('#ov input,#ov select');if(f&&innerWidth>800)f.focus()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 const go=v=>{V=v;render();scrollTo(0,0)};
 function sel(opts,val){const s=h('select',null,opts.map(o=>h('option',{value:o[0]},o[1])));if(val!=null)s.value=val;return s}
 const fixShares=(sh,A)=>{const k=Object.keys(sh);let r={};k.forEach(e=>r[e]=round(sh[e]));const d=round(A-sum(r));if(k.length&&d)r[k[0]]=round(r[k[0]]+d);k.forEach(e=>{if(r[e]<=0)delete r[e]});return r};
 /* ---------- Expense modal ---------- */
 function expenseModal(gid,t){
- const wr=D.groups.filter(canWrite);if(!wr.length){toast('Aap kisi group mein expense add nahi kar sakte');return}
+ const wr=D.groups.filter(canWrite);if(!wr.length){toast('You do not have permission to add expenses');return}
  const g0=D.byG[gid]&&canWrite(D.byG[gid])?D.byG[gid]:wr[0];
  const gs=sel(wr.map(g=>[g.id,(TYPES[g.type]||'')+' '+gname(g)]),g0.id);
- const desc=h('input',{placeholder:'Description (e.g. Bijli bill)',value:t?t.description:''});
+ const desc=h('input',{placeholder:'Description (e.g. Electricity bill)',value:t?t.description:''});
  const amt=h('input',{type:'number',step:'0.01',min:'0',placeholder:'0.00',value:t?t.amount:''});
  const cat=sel(CATS.map(c=>[c[0],c[1]+' '+c[2]]),t?t.category:'general');
  const date=h('input',{type:'date',value:t?t.date:new Date().toISOString().slice(0,10)});
  const notes=h('textarea',{rows:2,placeholder:'Notes (optional)'});notes.value=t?t.notes||'':'';
- const rep=sel([['none','Repeat: kabhi nahi'],['weekly','Har hafta'],['monthly','Har mahina'],['yearly','Har saal']],t?t.repeat:'none');
+ const rep=sel([['none','Does not repeat'],['weekly','Repeats weekly'],['monthly','Repeats monthly'],['yearly','Repeats yearly']],t?t.repeat:'none');
  const pay=h('select'),payBox=h('div'),splitBox=h('div'),st=sel([['eq','Split equally'],['ex','Unequally (exact amounts)'],['pc','By percentages'],['sh','By shares'],['adj','By adjustment']]),status=h('div',{class:'mut'});
  const g=()=>D.byG[gs.value];
  const tyInit=t?(t.splitType==='eq'||t.splitType==='pc'?t.splitType:'ex'):'eq';st.value=tyInit;
@@ -126,111 +141,118 @@ function expenseModal(gid,t){
    const cb=h('input',{type:'checkbox',checked:o?o.on:true,onchange:chk}),n=h('input',{type:'number',step:'0.01',style:'width:95px',placeholder:ty==='pc'?'%':ty==='sh'?'shares':ty==='adj'?'+/-':'amt',value:o?o.v:'',oninput:chk});
    n.hidden=ty==='eq';n.style.display=ty==='eq'?'none':'';
    splitBox.append(h('label',{class:'pr','data-e':e},cb,h('span',{class:'g'},nm(e)),n))});first=false;chk()}
- function compute(){const A=round(parseFloat(amt.value));if(!(A>0))throw new Error('Amount daalein');
+ function compute(){const A=round(parseFloat(amt.value));if(!(A>0))throw new Error('Enter an amount');
   const payers={};
-  if(pay.value==='__multi'){payBox.querySelectorAll('[data-e]').forEach(i=>{const v=parseFloat(i.value);if(v>0)payers[i.dataset.e]=round(v)});if(Math.abs(sum(payers)-A)>.009)throw new Error('Payers ka total '+round(sum(payers))+' hai, '+A+' hona chahiye')}
+  if(pay.value==='__multi'){payBox.querySelectorAll('[data-e]').forEach(i=>{const v=parseFloat(i.value);if(v>0)payers[i.dataset.e]=round(v)});if(Math.abs(sum(payers)-A)>.009)throw new Error('Payers add up to '+round(sum(payers))+' but the amount is '+A)}
   else payers[pay.value]=A;
   const rows=[...splitBox.querySelectorAll('.pr')].filter(r=>r.querySelector('[type=checkbox]').checked);
-  if(!rows.length)throw new Error('Kam az kam ek banda split mein select karein');
+  if(!rows.length)throw new Error('Select at least one person to split with');
   const ty=st.value,v=r=>parseFloat(r.querySelector('[type=number]').value)||0,sh={},tot=rows.reduce((a,r)=>a+v(r),0);
   if(ty==='eq')rows.forEach(r=>sh[r.dataset.e]=A/rows.length);
-  else if(ty==='ex'){rows.forEach(r=>sh[r.dataset.e]=v(r));if(Math.abs(tot-A)>.009)throw new Error('Amounts ka total '+round(tot)+' hai, '+A+' hona chahiye')}
-  else if(ty==='pc'){if(Math.abs(tot-100)>.009)throw new Error('Percentages ka total '+round(tot)+' hai, 100 hona chahiye');rows.forEach(r=>sh[r.dataset.e]=A*v(r)/100)}
-  else if(ty==='sh'){if(!(tot>0))throw new Error('Shares daalein');rows.forEach(r=>sh[r.dataset.e]=A*v(r)/tot)}
-  else{if(tot>A+.009)throw new Error('Adjustments amount se zyada hain');rows.forEach(r=>sh[r.dataset.e]=(A-tot)/rows.length+v(r))}
+  else if(ty==='ex'){rows.forEach(r=>sh[r.dataset.e]=v(r));if(Math.abs(tot-A)>.009)throw new Error('Amounts add up to '+round(tot)+' but the total is '+A)}
+  else if(ty==='pc'){if(Math.abs(tot-100)>.009)throw new Error('Percentages add up to '+round(tot)+' but must be 100');rows.forEach(r=>sh[r.dataset.e]=A*v(r)/100)}
+  else if(ty==='sh'){if(!(tot>0))throw new Error('Enter the shares');rows.forEach(r=>sh[r.dataset.e]=A*v(r)/tot)}
+  else{if(tot>A+.009)throw new Error('Adjustments exceed the total amount');rows.forEach(r=>sh[r.dataset.e]=(A-tot)/rows.length+v(r))}
   return {A,payers,shares:fixShares(sh,A)}}
  function chk(){try{const c=compute();status.className='mut';status.textContent=Object.keys(c.shares).map(e=>nm(e)+': '+fmt(c.shares[e],g().currency)).join(' · ')}catch(e){status.className='mut neg';status.textContent=e.message}}
  gs.onchange=()=>{first=false;build()};pay.onchange=drawPay;st.onchange=drawSplit;amt.oninput=chk;
  build();
- const save=h('button',{class:'bg',onclick:async()=>{try{const c=compute();if(!desc.value.trim())throw new Error('Description likhein');
+ const save=h('button',{class:'bg',onclick:async()=>{try{const c=compute();if(!desc.value.trim())throw new Error('Enter a description');
    await act('saveTxn',{id:t?t.id:undefined,groupId:gs.value,description:desc.value,amount:c.A,payers:c.payers,shares:c.shares,splitType:st.value,category:cat.value,date:date.value,notes:notes.value,repeat:rep.value});closeModal()}catch(e){if(e.message!=='auth')toast(e.message)}}},'Save');
  modal(t?'Edit expense':'Add an expense',[h('label',null,'Group',gs),desc,h('div',{class:'row2'},amt,cat),h('div',{class:'row2'},date,rep),h('label',null,'Paid by',pay),payBox,st,splitBox,status,notes],[h('button',{onclick:closeModal},'Cancel'),save])}
 /* ---------- Settle up ---------- */
 function settleModal(gid,from,to,amount){
- const wr=D.groups.filter(canWrite);if(!wr.length){toast('Aap kisi group mein payment record nahi kar sakte');return}
+ const wr=D.groups.filter(canWrite);if(!wr.length){toast('You do not have permission to record payments');return}
  const g0=D.byG[gid]&&canWrite(D.byG[gid])?D.byG[gid]:wr[0];
  const gs=sel(wr.map(g=>[g.id,gname(g)]),g0.id),f=h('select'),to2=h('select');
  const amt=h('input',{type:'number',step:'0.01',min:'0',value:amount?round(amount):'',placeholder:'Amount'}),date=h('input',{type:'date',value:new Date().toISOString().slice(0,10)});
  const fill=()=>{const g=D.byG[gs.value];[f,to2].forEach(s=>s.replaceChildren(...g.members.map(e=>h('option',{value:e},nm(e)))));f.value=from&&g.members.includes(from)?from:ME;to2.value=to&&g.members.includes(to)?to:(g.members.find(e=>e!==f.value)||f.value)};
  gs.onchange=fill;fill();
- modal('Settle up',[h('label',null,'Group',gs),h('div',{class:'row2'},f,h('div',{style:'text-align:center;align-self:center'},'ne paid kiya →'),to2),amt,date],
-  [h('button',{onclick:closeModal},'Cancel'),h('button',{class:'bg',onclick:async()=>{try{const A=round(parseFloat(amt.value));if(!(A>0))throw new Error('Amount daalein');if(f.value===to2.value)throw new Error('Dono alag hone chahiye');
+ modal('Settle up',[h('label',null,'Group',gs),h('div',{class:'row2'},f,h('div',{style:'text-align:center;align-self:center'},'paid →'),to2),amt,date],
+  [h('button',{onclick:closeModal},'Cancel'),h('button',{class:'bg',onclick:async()=>{try{const A=round(parseFloat(amt.value));if(!(A>0))throw new Error('Enter an amount');if(f.value===to2.value)throw new Error('Payer and receiver must be different');
    await act('saveTxn',{groupId:gs.value,description:'Payment',isPayment:true,amount:A,payers:{[f.value]:A},shares:{[to2.value]:A},splitType:'ex',date:date.value});closeModal()}catch(e){if(e.message!=='auth')toast(e.message)}}},'Save')])}
 /* ---------- Group / friend modals ---------- */
+function emailRows(n){const box=h('div');
+ const addRow=()=>{const i=h('input',{type:'email',placeholder:'name@gmail.com','aria-label':'Member email',autocomplete:'off',onkeydown:e=>{if(e.key==='Enter'){e.preventDefault();const nx=i.parentElement.nextElementSibling;nx?nx.querySelector('input').focus():addRow().focus()}}});box.append(h('div',{class:'er'},'✉️',i));return i};
+ for(let k=0;k<n;k++)addRow();
+ const w=h('div',null,h('div',{class:'lbl'},'Add members by email'),h('div',{class:'hint',style:'margin-bottom:8px'},'They get an invite email and see the group after signing in with that Google account. You can leave boxes empty.'),box,h('button',{type:'button',class:'lnk',onclick:()=>addRow().focus()},'+ Add member'));
+ w.emails=()=>{const out=[],seen=new Set();box.querySelectorAll('input').forEach(i=>{const v=i.value.trim().toLowerCase();i.classList.remove('bad');if(!v)return;if(!/^\S+@\S+\.\S+$/.test(v)){i.classList.add('bad');i.focus();throw new Error('Invalid email: '+v)}if(v===ME||seen.has(v))return;seen.add(v);out.push(v)});return out};
+ return w}
 function groupModal(g){
- const name=h('input',{placeholder:'Group ka naam (e.g. Flat 12)',value:g?g.name:''}),type=sel([['home','🏠 Home'],['trip','✈️ Trip'],['couple','❤️ Couple'],['other','📁 Other']],g?g.type:'home');
+ const name=h('input',{placeholder:'Group name (e.g. Flat 12)',value:g?g.name:''}),type=sel([['home','🏠 Home'],['trip','✈️ Trip'],['couple','❤️ Couple'],['other','📁 Other']],g?g.type:'home');
  const cur=sel(CURS.map(c=>[c,c]),g?g.currency:'PKR'),simp=h('input',{type:'checkbox',checked:g?g.simplify:true});
  const am=h('input',{type:'checkbox',checked:g?g.adminMode:false,disabled:g&&g.createdBy!==ME});
- const mem=h('textarea',{rows:3,placeholder:'Members ki emails (comma ya nayi line se alag)'});
+ const mem=emailRows(3);
  const body=[name,h('div',{class:'row2'},type,cur),h('label',{class:'ck'},simp,'Simplify group debts'),
-  h('label',{class:'ck'},am,h('span',null,h('b',null,'Admin mode'),h('br'),h('span',{class:'mut'},'Sirf ek admin expenses add/edit/delete kar sakta hai. Baaki sab sirf dekh aur comment kar sakte hain.')))];
+  h('label',{class:'ck'},am,h('span',null,h('b',null,'Admin mode'),h('br'),h('span',{class:'mut'},'Only the admin can add, edit or delete expenses. Everyone else can view and comment.')))];
  let adm=null;
  if(g&&g.adminMode&&(g.admin===ME||g.createdBy===ME)){adm=sel(g.members.map(e=>[e,nm(e)]),g.admin);body.push(h('label',null,'Admin',adm))}
  if(!g)body.push(mem);
  const btns=[];
- if(g&&g.createdBy===ME)btns.push(h('button',{style:'margin-right:auto;color:var(--neg)',onclick:async()=>{if(confirm('Ye group delete kar dein?')){try{await act('deleteGroup',{id:g.id});closeModal();go({t:'dash'})}catch(e){}}}},'Delete group'));
+ if(g&&g.createdBy===ME)btns.push(h('button',{style:'margin-right:auto;color:var(--neg)',onclick:async()=>{if(confirm('Delete this group for everyone?')){try{await act('deleteGroup',{id:g.id});closeModal();go({t:'dash'})}catch(e){}}}},'Delete group'));
  btns.push(h('button',{onclick:closeModal},'Cancel'),h('button',{class:'bg',onclick:async()=>{try{
   const d={name:name.value,type:type.value,currency:cur.value,simplify:simp.checked,adminMode:am.checked};
   if(g){d.id=g.id;await act('updateGroup',d);if(adm&&adm.value!==g.admin&&am.checked)await act('setAdmin',{groupId:g.id,email:adm.value})}
-  else{d.members=mem.value.split(/[\s,;]+/).filter(Boolean).map(e=>({email:e}));const id=await act('createGroup',d);go({t:'group',id})}
+  else{d.members=mem.emails().map(e=>({email:e}));const id=await act('createGroup',d);go({t:'group',id})}
   closeModal()}catch(e){if(e.message!=='auth')toast(e.message)}}},'Save'));
  modal(g?'Group settings':'Create a group',body,btns)}
-function memberModal(g){const em=h('input',{type:'email',placeholder:'Email (Gmail)'}),n=h('input',{placeholder:'Naam (optional)'});
- modal('Add member',[em,n,h('div',{class:'mut'},'Unhein email aayegi. Wo apne Google account se sign in kar ke group dekh lenge.')],[h('button',{onclick:closeModal},'Cancel'),h('button',{class:'bg',onclick:async()=>{try{await act('addMember',{groupId:g.id,email:em.value,name:n.value});closeModal()}catch(e){}}},'Add')])}
-function friendModal(){const em=h('input',{type:'email',placeholder:'Friend ki email'}),n=h('input',{placeholder:'Naam'});
+function memberModal(g){const rows=emailRows(3);
+ modal('Add members',[rows],[h('button',{onclick:closeModal},'Cancel'),h('button',{class:'bg',onclick:async()=>{try{const em=rows.emails();if(!em.length)throw new Error('Enter at least one email');await act('addMembers',{groupId:g.id,emails:em});toast(em.length+' member(s) added');closeModal()}catch(e){if(e.message!=='auth')toast(e.message)}}},'Add')])}
+function friendModal(){const em=h('input',{type:'email',placeholder:'Friend email'}),n=h('input',{placeholder:'Name (optional)'});
  modal('Add a friend',[em,n],[h('button',{onclick:closeModal},'Cancel'),h('button',{class:'bg',onclick:async()=>{try{await openFriend(em.value.trim().toLowerCase(),n.value);closeModal()}catch(e){}}},'Add')])}
 async function openFriend(email,name){
  let g=D.groups.find(x=>x.type==='friend'&&x.members.includes(email)&&x.members.length===2);
  if(!g){const id=await act('createGroup',{name:'Friend',type:'friend',currency:'PKR',simplify:true,adminMode:false,members:[{email,name}]});go({t:'group',id})}else go({t:'group',id:g.id})}
 /* ---------- Views ---------- */
 function renderSide(){const s=$('#side');s.replaceChildren();
- const it=(l,i,v,on)=>h('a',{class:'nv'+(on?' on':''),onclick:()=>go(v)},i+' '+l);
- s.append(it('Dashboard','📊',{t:'dash'},V.t==='dash'),it('Recent activity','🚩',{t:'act'},V.t==='act'),h('div',{class:'sh'},'GROUPS',h('a',{onclick:()=>groupModal()},'+ add')));
+ const it=(l,i,v,on)=>h('a',{class:'nv'+(on?' on':''),tabindex:'0',role:'button',onkeydown:e=>{if(e.key==='Enter')go(v)},onclick:()=>go(v)},i+' '+l);
+ s.append(it('Dashboard','📊',{t:'dash'},V.t==='dash'),it('Recent activity','🚩',{t:'act'},V.t==='act'),h('div',{class:'sh'},'GROUPS',h('button',{class:'lnk','aria-label':'Create a group',onclick:()=>groupModal()},'+ Add')));
  D.groups.filter(g=>g.type!=='friend').forEach(g=>s.append(it(g.name,TYPES[g.type]||'📁',{t:'group',id:g.id},V.t==='group'&&V.id===g.id)));
- s.append(h('div',{class:'sh'},'FRIENDS',h('a',{onclick:friendModal},'+ add')));
+ s.append(h('div',{class:'sh'},'FRIENDS',h('button',{class:'lnk','aria-label':'Add a friend',onclick:friendModal},'+ Add')));
  friends().forEach(f=>s.append(it(nm(f.email),'👤',f.gid?{t:'group',id:f.gid}:{t:'friend',id:f.email},(V.t==='group'&&V.id===f.gid)||(V.t==='friend'&&V.id===f.email))))}
 function render(){$('#login').hidden=true;$('#app').hidden=false;$('#hr').hidden=false;$('#who').textContent=D.me.name;renderSide();
  const m=$('#main');m.replaceChildren();
- if(V.t==='group'&&D.byG[V.id])groupView(m,D.byG[V.id]);else if(V.t==='friend')friendView(m,V.id);else if(V.t==='act')actView(m);else dashView(m)}
+ if(V.t==='group'&&D.byG[V.id])groupView(m,D.byG[V.id]);else if(V.t==='friend')friendView(m,V.id);else if(V.t==='act')actView(m);else dashView(m);fab()}
+function fab(){document.querySelectorAll('.fab').forEach(x=>x.remove());document.body.append(h('button',{class:'fab bo','aria-label':'Add an expense',onclick:()=>expenseModal(V.t==='group'?V.id:undefined)},'+'))}
 const av=e=>h('div',{class:'av'},nm(e).trim().charAt(0).toUpperCase());
 function personRow(x){const owe=x.amt<0;
  return h('div',{class:'pr'},av(x.email),h('div',{class:'g'},h('div',null,nm(x.email)),h('div',{class:'mut'},x.gs.map(y=>gname(y.g)).join(', '))),
   h('div',{class:owe?'neg':'pos'},(owe?'you owe ':'owes you ')+fmt(Math.abs(x.amt),x.cur)),
   owe?h('button',{class:'bg',onclick:()=>settleModal(x.gs[0].g.id,ME,x.email,-x.amt)},'Settle'):h('button',{onclick:()=>remind(x.gs.find(y=>y.amt>0).g.id,x.email)},'Remind'))}
-async function remind(gid,email){try{await api({action:'remind',data:{groupId:gid,email}});toast('Reminder email bhej di gayi')}catch(e){}}
+async function remind(gid,email){try{await api({action:'remind',data:{groupId:gid,email}});toast('Reminder email sent')}catch(e){}}
 function dashView(m){const L=myDebts(),cur={};
  L.forEach(x=>{const c=cur[x.cur]=cur[x.cur]||{owe:0,owed:0};if(x.amt>0)c.owed+=x.amt;else c.owe-=x.amt});
  m.append(h('div',{class:'top'},h('h2',null,'Dashboard'),h('div',null,h('button',{class:'bo',onclick:()=>expenseModal()},'Add an expense'),h('button',{class:'bg',onclick:()=>settleModal()},'Settle up'))));
  const sm=h('div',{class:'sum'}),cs=Object.keys(cur);
- if(!cs.length)sm.append(h('div',{class:'bx',style:'grid-column:1/-1'},h('b',null,D.groups.length?'You are all settled up! 🎉':'Pehle ek group banayein (left side mein + add)')));
+ if(!cs.length)sm.append(h('div',{class:'bx',style:'grid-column:1/-1'},h('div',null,h('b',null,D.groups.length?'You are all settled up! 🎉':'Welcome! Create your first group to get started.'),D.groups.length?null:h('div',{style:'margin-top:10px'},h('button',{class:'bo',onclick:()=>groupModal()},'Create your first group')))));
  cs.forEach(c=>{const x=cur[c],n=x.owed-x.owe;sm.append(h('div',{class:'bx'},h('div',{class:'mut'},'total balance '+c),h('b',{class:n>=0?'pos':'neg'},(n>=0?'+':'-')+fmt(Math.abs(n),c))),h('div',{class:'bx'},h('div',{class:'mut'},'you owe'),h('b',{class:'neg'},fmt(x.owe,c))),h('div',{class:'bx'},h('div',{class:'mut'},'you are owed'),h('b',{class:'pos'},fmt(x.owed,c))))});
- m.append(sm);const col=(t,l)=>h('div',null,h('h3',null,t),l.length?l.map(personRow):h('div',{class:'mut'},'Kuch nahi'));
+ m.append(sm);const col=(t,l)=>h('div',null,h('h3',null,t),l.length?l.map(personRow):h('div',{class:'mut'},'Nothing here'));
  m.append(h('div',{class:'two'},col('YOU OWE',L.filter(x=>x.amt<-.005)),col('YOU ARE OWED',L.filter(x=>x.amt>.005))))}
 function friendView(m,email){const L=myDebts().filter(x=>x.email===email);
  m.append(h('div',{class:'top'},h('h2',null,'👤 '+nm(email)),h('button',{class:'bo',onclick:()=>openFriend(email)},'Add expense / settle directly')));
- if(!L.length)m.append(h('div',{class:'mut'},'Aap dono ke beech sab settle hai.'));
+ if(!L.length)m.append(h('div',{class:'mut'},'You and this friend are all settled up.'));
  L.forEach(x=>x.gs.forEach(y=>m.append(h('div',{class:'pr',style:'cursor:pointer',onclick:()=>go({t:'group',id:y.g.id})},h('div',{class:'g'},gname(y.g)),h('div',{class:y.amt<0?'neg':'pos'},(y.amt<0?'you owe ':'owes you ')+fmt(Math.abs(y.amt),y.g.currency))))))}
 function actView(m){m.append(h('div',{class:'top'},h('h2',null,'Recent activity')));
- if(!D.activity.length)m.append(h('div',{class:'mut'},'Abhi kuch nahi.'));
+ if(!D.activity.length)m.append(h('div',{class:'mut'},'No activity yet.'));
  D.activity.forEach(a=>m.append(h('div',{class:'pr'},h('div',{class:'g'},h('div',null,a.text),h('div',{class:'mut'},(D.byG[a.groupId]?gname(D.byG[a.groupId]):'')+' · '+new Date(a.ts).toLocaleString())))))}
 function groupView(m,g){const wr=canWrite(g),cur=g.currency;
  m.append(h('div',{class:'top'},h('div',null,h('h2',null,(TYPES[g.type]||'')+' '+gname(g)),g.adminMode?h('span',{class:'tag'},'Admin mode · admin: '+nm(g.admin)):null),
   h('div',null,wr?h('button',{class:'bo',onclick:()=>expenseModal(g.id)},'Add an expense'):null,wr?h('button',{class:'bg',onclick:()=>settleModal(g.id)},'Settle up'):null)));
- if(!wr)m.append(h('div',{class:'note'},'🔒 Admin mode on hai: sirf '+nm(g.admin)+' expenses add/edit kar sakta hai. Aap sab dekh sakte hain aur comment kar sakte hain.'));
+ if(!wr)m.append(h('div',{class:'note'},'🔒 View only: admin mode is on, so only '+nm(g.admin)+' can add or edit expenses. You can still view everything and comment.'));
  const q=h('input',{placeholder:'Search expenses',style:'width:100%;margin-bottom:6px'}),delCk=h('input',{type:'checkbox'}),list=h('div');
  const draw=()=>{list.replaceChildren();const s=q.value.toLowerCase();
   const tx=(D.tx[g.id]||[]).filter(t=>(delCk.checked||!t.deleted)&&(!s||t.description.toLowerCase().includes(s))).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt);
-  if(!tx.length)list.append(h('div',{class:'mut',style:'padding:14px'},'Koi expense nahi.'));
+  if(!tx.length)list.append(h('div',{class:'mut',style:'padding:14px'},'No expenses yet.'));
   let mo='';tx.forEach(t=>{const k=new Date(t.date+'T00:00:00').toLocaleString(undefined,{month:'long',year:'numeric'});if(k!==mo){mo=k;list.append(h('div',{class:'mo'},k))}list.append(expRow(g,t,wr,draw))})};
  q.oninput=draw;draw();
- const left=h('div',null,q,h('label',{class:'ck mut',style:'margin-bottom:6px'},delCk,'Deleted dikhayein'),list);delCk.onchange=draw;
+ const left=h('div',null,q,h('label',{class:'ck mut',style:'margin-bottom:6px'},delCk,'Show deleted expenses'),list);delCk.onchange=draw;
  const right=h('div');right.append(h('h3',null,'GROUP BALANCES'));
  const n=net(live(g.id));g.members.forEach(e=>{const v=n[e]||0;right.append(h('div',{class:'pr'},av(e),h('div',{class:'g'},nm(e)),h('div',{class:v>.005?'pos':v<-.005?'neg':'mut'},v>.005?'gets '+fmt(v,cur):v<-.005?'owes '+fmt(-v,cur):'settled')))});
- right.append(h('h3',null,'WHO PAYS WHOM'));const D2=debts(g);if(!D2.length)right.append(h('div',{class:'mut'},'Sab settle hai'));
+ right.append(h('h3',null,'WHO PAYS WHOM'));const D2=debts(g);if(!D2.length)right.append(h('div',{class:'mut'},'All settled up'));
  D2.forEach(d=>right.append(h('div',{class:'pr'},h('div',{class:'g'},h('div',null,nm(d.from)+' → '+nm(d.to)),h('div',{class:d.from===ME?'neg':d.to===ME?'pos':'mut'},fmt(d.amt,cur))),
   d.to===ME?h('button',{onclick:()=>remind(g.id,d.from)},'Remind'):null,(wr&&(d.from===ME||d.to===ME))?h('button',{class:'bg',onclick:()=>settleModal(g.id,d.from,d.to,d.amt)},'Settle'):null)));
  right.append(h('h3',null,'MEMBERS'));
- g.members.forEach(e=>right.append(h('div',{class:'pr'},h('div',{class:'g'},h('div',null,nm(e)),h('div',{class:'mut'},e+(g.adminMode&&g.admin===e?' · admin':''))),(e===ME||wr)&&g.type!=='friend'?h('button',{class:'x',title:e===ME?'Leave group':'Remove',onclick:async()=>{if(confirm(e===ME?'Group chhod dein?':'Is member ko nikal dein?')){try{await act('removeMember',{groupId:g.id,email:e})}catch(x){}}}},'✕'):null)));
+ g.members.forEach(e=>right.append(h('div',{class:'pr'},h('div',{class:'g'},h('div',null,nm(e)),h('div',{class:'mut'},e+(g.adminMode&&g.admin===e?' · admin':''))),(e===ME||wr)&&g.type!=='friend'?h('button',{class:'x',title:e===ME?'Leave group':'Remove',onclick:async()=>{if(confirm(e===ME?'Leave this group?':'Remove this member?')){try{await act('removeMember',{groupId:g.id,email:e})}catch(x){}}}},'✕'):null)));
  const bt=h('div',{style:'display:flex;gap:6px;flex-wrap:wrap;margin-top:10px'});
  if(wr&&g.type!=='friend')bt.append(h('button',{onclick:()=>memberModal(g)},'+ Add member'));
  if(wr&&g.type!=='friend')bt.append(h('button',{onclick:()=>groupModal(g)},'⚙ Settings'));
@@ -242,7 +264,7 @@ function expRow(g,t,wr,redraw){const cur=g.currency,mine=(t.payers[ME]||0)-(t.sh
  const right=t.isPayment?h('div',{class:'mut'},fmt(t.amount,cur)):h('div',{style:'text-align:right'},h('div',{class:'mut'},t.isPayment?'':(Object.keys(t.payers).length>1?'multiple paid':nm(Object.keys(t.payers)[0])+' paid')+' '+fmt(t.amount,cur)),
   involved?h('div',{class:mine>=0?'pos':'neg'},(mine>=0?'you lent ':'you borrowed ')+fmt(Math.abs(mine),cur)):h('div',{class:'mut'},'not involved'));
  const box=h('div',{class:'ex',style:t.deleted?'opacity:.5':''});
- const row=h('div',{class:'exr',onclick:()=>{OPEN.has(t.id)?OPEN.delete(t.id):OPEN.add(t.id);redraw()}},h('div',{class:'dt'},d.toLocaleString(undefined,{month:'short'}).toUpperCase(),h('b',null,d.getDate())),
+ const row=h('div',{class:'exr',tabindex:'0',role:'button',onkeydown:e=>{if(e.key==='Enter')e.currentTarget.click()},onclick:()=>{OPEN.has(t.id)?OPEN.delete(t.id):OPEN.add(t.id);redraw()}},h('div',{class:'dt'},d.toLocaleString(undefined,{month:'short'}).toUpperCase(),h('b',null,d.getDate())),
   h('div',{class:'ic'},t.isPayment?'💸':c?c[1]:'🧾'),h('div',{style:'flex:1;min-width:0'},h('div',null,title+(t.deleted?' (deleted)':'')),t.repeat&&t.repeat!=='none'?h('div',{class:'mut'},'🔁 '+t.repeat):null),right);
  box.append(row);
  if(OPEN.has(t.id)){const det=h('div',{class:'det'});
@@ -252,9 +274,9 @@ function expRow(g,t,wr,redraw){const cur=g.currency,mine=(t.payers[ME]||0)-(t.sh
   if(t.notes)det.append(h('p',null,'📝 '+t.notes));
   if(wr){const b=h('div',{style:'margin:8px 0'});
    if(t.deleted)b.append(h('button',{onclick:async e=>{e.stopPropagation();try{await act('restoreTxn',{groupId:g.id,id:t.id})}catch(x){}}},'Restore'));
-   else{if(!t.isPayment)b.append(h('button',{onclick:()=>expenseModal(g.id,t)},'Edit'));b.append(h('button',{style:'margin-left:6px;color:var(--neg)',onclick:async()=>{if(confirm('Delete kar dein?')){try{await act('deleteTxn',{groupId:g.id,id:t.id})}catch(x){}}}},'Delete'))}det.append(b)}
+   else{if(!t.isPayment)b.append(h('button',{onclick:()=>expenseModal(g.id,t)},'Edit'));b.append(h('button',{style:'margin-left:6px;color:var(--neg)',onclick:async()=>{if(confirm('Delete this expense?')){try{await act('deleteTxn',{groupId:g.id,id:t.id})}catch(x){}}}},'Delete'))}det.append(b)}
   det.append(h('h3',null,'COMMENTS'));(D.cm[t.id]||[]).forEach(c=>det.append(h('p',null,h('b',null,nm(c.email)+': '),c.text)));
-  const ci=h('input',{placeholder:'Comment likhein…',style:'width:70%'});
+  const ci=h('input',{placeholder:'Write a comment…',style:'width:70%'});
   det.append(h('div',null,ci,h('button',{class:'bg',onclick:async()=>{if(!ci.value.trim())return;try{await act('comment',{groupId:g.id,txnId:t.id,text:ci.value})}catch(x){}}},'Post')));box.append(det)}
  return box}
 function exportCsv(g){const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
@@ -262,10 +284,10 @@ function exportCsv(g){const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
  live(g.id).sort((a,b)=>a.date.localeCompare(b.date)).forEach(t=>rows.push([t.date,t.description,t.category,t.amount,g.currency,Object.keys(t.payers).map(e=>nm(e)+' '+t.payers[e]).join(' / '),Object.keys(t.shares).map(e=>nm(e)+' '+t.shares[e]).join(' / ')]));
  const a=h('a',{href:URL.createObjectURL(new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'})),download:gname(g)+'.csv'});document.body.append(a);a.click();a.remove()}
 /* ---------- Login ---------- */
-function signedOut(m){T=null;D=null;$('#app').hidden=true;$('#hr').hidden=true;closeModal();$('#login').hidden=false;$('#lm').textContent=m||'';if(window.google&&google.accounts)google.accounts.id.prompt()}
-$('#out').onclick=()=>{if(window.google)google.accounts.id.disableAutoSelect();signedOut('Aap sign out ho gaye.')};
+function signedOut(m){document.querySelectorAll('.fab').forEach(x=>x.remove());T=null;D=null;$('#app').hidden=true;$('#hr').hidden=true;closeModal();$('#login').hidden=false;$('#lm').textContent=m||'';if(window.google&&google.accounts)google.accounts.id.prompt()}
+$('#out').onclick=()=>{if(window.google)google.accounts.id.disableAutoSelect();signedOut('You have signed out.')};
 window.onload=()=>{
- if(CLIENT_ID.startsWith('PASTE')||API.startsWith('PASTE')){$('#login').hidden=false;$('#lm').textContent='index.html mein CLIENT_ID aur API set karein.';return}
+ if(CLIENT_ID.startsWith('PASTE')||API.startsWith('PASTE')){$('#login').hidden=false;$('#lm').textContent='Set CLIENT_ID and API at the top of index.html.';return}
  google.accounts.id.initialize({client_id:CLIENT_ID,auto_select:true,callback:async r=>{T=r.credential;try{load(await api({action:'load'}))}catch(e){}}});
  google.accounts.id.renderButton($('#gbtn'),{theme:'outline',size:'large'});$('#login').hidden=false;google.accounts.id.prompt()};
 </script></body></html>
