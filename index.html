@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Flat Split</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script src="https://accounts.google.com/gsi/client" async defer></script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
 :root{--bg:#f4f5f4;--card:#fff;--fg:#1f2326;--mut:#5f666b;--line:#dfe3e1;--acc:#23866a;--accd:#1b6f57;--org:#d9480f;--neg:#c2410c;--pos:#1f7a5c;--hov:#eef8f4}
 @media (prefers-color-scheme:dark){:root{--bg:#161618;--card:#222226;--fg:#eee;--mut:#a4a8ae;--line:#34343a;--hov:#1d2b27;--pos:#4fd1ac;--accd:#5bd1b0;--neg:#ff8a5c}}
@@ -51,13 +52,13 @@ button,input,select,textarea{min-height:44px}input[type=checkbox]{min-height:0;w
 </style></head><body>
 <script>
 // ====== SETTINGS (only change these 2 values) ======
-const CLIENT_ID='940018487166-lpakv2v9od8t5qjtubg3atcolid28k9f.apps.googleusercontent.com';
-const API='https://script.google.com/macros/s/AKfycbzi015korKKtAZ9_ZO2PelRTcDYRBXBH0_IDj2DtiU0XZNk5IegbZxDiJjd043PEpzJEg/exec';
+const SB_URL='https://fkvzuysojveiudxiptwx.supabase.co';
+const SB_KEY='sb_publishable_C2xC-4xf8thiGZuJ8B-UCw_MR55DFXM';
 // ===================================================
 </script>
 <div id="busy" hidden></div>
 <header><div>🏠 Flat Split</div><div id="hr" hidden><span id="who"></span><button id="out">Sign out</button></div></header>
-<div id="login" hidden><h1>🏠 Flat Split</h1><p>Split expenses with friends and flatmates.<br>Sign in with Google to continue.</p><div id="gbtn" style="display:inline-block"></div><p id="lm" class="mut"></p></div>
+<div id="login" hidden><h1>🏠 Flat Split</h1><p>Split expenses with friends and flatmates.<br>Sign in with Google to continue.</p><button id="gbtn" class="bo" style="padding:12px 22px;font-size:17px">Continue with Google</button><p id="lm" class="mut"></p></div>
 <div class="app" id="app" hidden><nav id="side"></nav><section id="main"></section></div>
 <div id="toast" hidden></div>
 <script>
@@ -65,7 +66,7 @@ const $=s=>document.querySelector(s);
 const CATS=[['general','🧾','General'],['food','🍽️','Dining out'],['groceries','🛒','Groceries'],['rent','🏠','Rent'],['utilities','💡','Utilities'],['internet','🌐','Internet'],['transport','🚌','Transport'],['fuel','⛽','Fuel'],['entertainment','🎬','Entertainment'],['medical','💊','Medical'],['shopping','🛍️','Shopping'],['travel','✈️','Travel'],['other','📦','Other']];
 const TYPES={home:'🏠',trip:'✈️',couple:'❤️',other:'📁',friend:'👤'};
 const CURS=['PKR','USD','EUR','GBP','INR','AED','SAR','CAD','AUD'];
-let T=null,D=null,V={t:'dash'},ME='';const OPEN=new Set();
+let tokWait=()=>{},T=null,D=null,V={t:'dash'},ME='';const OPEN=new Set();
 const round=n=>Math.round(n*100)/100;
 const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
 function fmt(n,c){try{return new Intl.NumberFormat(undefined,{style:'currency',currency:c||'PKR'}).format(n)}catch(e){return (c||'')+' '+n.toFixed(2)}}
@@ -74,12 +75,16 @@ function h(t,p,...k){const e=document.createElement(t);for(const a in(p||{})){co
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,4500)}
 const busy=on=>{$('#busy').hidden=!on};
 /* ---------- API ---------- */
-async function api(body){let j;busy(1);
- try{const r=await fetch(API,{method:'POST',body:JSON.stringify({token:T,...body})});j=await r.json()}catch(e){busy(0);toast('Network problem — please try again');throw e}
- busy(0);if(j.error==='auth'){signedOut('Your session expired. Please sign in again.');throw new Error('auth')}
- if(j.error){toast(j.error);throw new Error(j.error)}return j}
+async function api(body,quiet){
+ if(!T){await Promise.race([new Promise(r=>tokWait=r),new Promise(r=>setTimeout(r,10000))]);if(!T){signedOut('Please sign in to continue.');throw new Error('auth')}}
+ if(!quiet)busy(1);let r;
+ try{r=await sb.rpc('fs_call',{a:body.action,d:body.data||{}})}catch(e){r={error:{message:'Network problem — please try again'}}}
+ busy(0);const{data,error}=r;
+ if(error){if(/JWT|auth/i.test(error.message)||error.code==='PGRST301'){if(!quiet)signedOut('Your session expired. Please sign in again.');throw new Error('auth')}
+  if(!quiet)toast(error.message);throw new Error(error.message)}
+ return data}
 async function act(action,data){const j=await api({action,data});load(j);return j.result}
-function load(j){D=j;ME=j.me.email;
+function load(j){try{localStorage.setItem('fs_cache',JSON.stringify(j))}catch(e){}D=j;ME=j.me.email;
  D.byG={};D.groups.forEach(g=>{g.members=[];D.byG[g.id]=g});D.members.forEach(m=>{const g=D.byG[m.groupId];if(g)g.members.push(m.email)});
  D.tx={};D.txns.forEach(t=>(D.tx[t.groupId]=D.tx[t.groupId]||[]).push(t));
  D.names={};D.members.forEach(m=>D.names[m.email]=m.name);for(const e in D.users)if(D.users[e].name)D.names[e]=D.users[e].name;
@@ -283,10 +288,20 @@ function exportCsv(g){const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
  live(g.id).sort((a,b)=>a.date.localeCompare(b.date)).forEach(t=>rows.push([t.date,t.description,t.category,t.amount,g.currency,Object.keys(t.payers).map(e=>nm(e)+' '+t.payers[e]).join(' / '),Object.keys(t.shares).map(e=>nm(e)+' '+t.shares[e]).join(' / ')]));
  const a=h('a',{href:URL.createObjectURL(new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'})),download:gname(g)+'.csv'});document.body.append(a);a.click();a.remove()}
 /* ---------- Login ---------- */
-function signedOut(m){document.querySelectorAll('.fab').forEach(x=>x.remove());T=null;D=null;$('#app').hidden=true;$('#hr').hidden=true;closeModal();$('#login').hidden=false;$('#lm').textContent=m||'';if(window.google&&google.accounts)google.accounts.id.prompt()}
-$('#out').onclick=()=>{if(window.google)google.accounts.id.disableAutoSelect();signedOut('You have signed out.')};
+function signedOut(m){try{localStorage.removeItem('fs_cache')}catch(e){}document.querySelectorAll('.fab').forEach(x=>x.remove());T=null;D=null;$('#app').hidden=true;$('#hr').hidden=true;closeModal();$('#login').hidden=false;$('#lm').textContent=m||'';}
+$('#out').onclick=()=>{sb.auth.signOut()};
+let sb;
 window.onload=()=>{
- if(CLIENT_ID.startsWith('PASTE')||API.startsWith('PASTE')){$('#login').hidden=false;$('#lm').textContent='Set CLIENT_ID and API at the top of index.html.';return}
- google.accounts.id.initialize({client_id:CLIENT_ID,auto_select:true,callback:async r=>{T=r.credential;try{load(await api({action:'load'}))}catch(e){}}});
- google.accounts.id.renderButton($('#gbtn'),{theme:'outline',size:'large'});$('#login').hidden=false;google.accounts.id.prompt()};
+ if(SB_URL.startsWith('PASTE')||SB_KEY.startsWith('PASTE')){$('#login').hidden=false;$('#lm').textContent='Set SB_URL and SB_KEY at the top of index.html.';return}
+ sb=supabase.createClient(SB_URL,SB_KEY);
+ try{const c=JSON.parse(localStorage.getItem('fs_cache')||'null');if(c&&c.me&&c.groups)load(c)}catch(e){}
+ $('#gbtn').onclick=()=>sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});
+ sb.auth.onAuthStateChange((ev,s)=>setTimeout(async()=>{
+  if(s){T=s.access_token;tokWait();if(ev==='INITIAL_SESSION'||ev==='SIGNED_IN'){try{load(await api({action:'load'}))}catch(e){}}}
+  else if(ev==='SIGNED_OUT'||ev==='INITIAL_SESSION'){signedOut(ev==='SIGNED_OUT'?'You have signed out.':'')}
+ },0));
+};
+/* background refresh */
+const refresh=()=>{const a=document.activeElement;if(!T||document.hidden||$('#ov')||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))return;api({action:'load'},true).then(load).catch(()=>{})};
+setInterval(refresh,30000);document.addEventListener('visibilitychange',refresh);
 </script></body></html>

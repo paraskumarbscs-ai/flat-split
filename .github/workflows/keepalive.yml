@@ -1,0 +1,10 @@
+# Save as .github/workflows/keepalive.yml in your repo. Pings Supabase so the free project never pauses.
+name: keepalive
+on:
+  schedule: [{cron: '0 6 */2 * *'}]
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsS "${{ secrets.SB_URL }}/rest/v1/users?select=email&limit=1" -H "apikey: ${{ secrets.SB_KEY }}" -H "Authorization: Bearer ${{ secrets.SB_KEY }}"
