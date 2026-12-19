@@ -12,5 +12,8 @@ jobs:
           SB_URL: ${{ secrets.SB_URL }}
           SB_KEY: ${{ secrets.SB_KEY }}
         run: |
-          curl -fsS "$SB_URL/rest/v1/users?select=email&limit=1" -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY"
-          
+          echo "URL length: ${#SB_URL}  Key length: ${#SB_KEY}"
+          code=$(curl -sS -o out.txt -w "%{http_code}" -X POST "$SB_URL/rest/v1/rpc/ping" -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY" -H "Content-Type: application/json" -d '{}')
+          echo "HTTP status: $code"
+          cat out.txt
+          [ "$code" = "200" ]
