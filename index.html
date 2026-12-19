@@ -49,19 +49,20 @@ button,input,select,textarea{min-height:44px}input[type=checkbox]{min-height:0;w
 @media(min-width:801px){.fab{display:none}}
 @media(max-width:800px){#side{display:flex;overflow-x:auto;gap:4px;align-items:center;white-space:nowrap}.nv{flex:none}.sh{flex:none;gap:6px;align-items:center;padding:4px 6px}#main{padding-bottom:90px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
-#nb{margin-right:6px}</style></head><body>
+#nb{margin-right:6px}.bar{height:6px;background:var(--line);border-radius:3px;margin-top:6px}.bar i{display:block;height:100%;border-radius:3px}
+#rep{position:fixed;inset:0;background:#fff;color:#111;overflow:auto;padding:20px;z-index:50}#rep .mut{color:#555}#rep h3{margin-top:20px}
+#rep table{width:100%;border-collapse:collapse;margin:8px 0}#rep th,#rep td{border-bottom:1px solid #ddd;padding:8px;text-align:left}#rep th{background:#f0f0f0}#rep .r{text-align:right}
+@media print{body>*:not(#rep){display:none!important}#rep{position:static;padding:0}.noprint{display:none}}
+</style></head><body>
 <script>
-// ====== SETTINGS (only change these 2 values) ======
-const SB_URL='https://fkvzuysojveiudxiptwx.supabase.co';
-const SB_KEY='sb_publishable_C2xC-4xf8thiGZuJ8B-UCw_MR55DFXM';
-const VAPID_PUBLIC='BIr17dhq2N6gPlz1r24JjT0KF5y6TzLhIax98pS7OeuwhQWsEKWxQJ00YM6RmzihpQ_qIvAHCJxwbm5Z9oHS77I';
-// ===================================================
+
 </script>
 <div id="busy" hidden></div>
 <header><div>🏠 Flat Split</div><div id="hr" hidden><span id="who"></span><button id="nb" hidden>🔔 Enable alerts</button><button id="out">Sign out</button></div></header>
 <div id="login" hidden><h1>🏠 Flat Split</h1><p>Split expenses with friends and flatmates.<br>Sign in with Google to continue.</p><button id="gbtn" class="bo" style="padding:12px 22px;font-size:17px">Continue with Google</button><p id="lm" class="mut"></p></div>
 <div class="app" id="app" hidden><nav id="side"></nav><section id="main"></section></div>
 <div id="toast" hidden></div>
+<script src="config.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const CATS=[['general','🧾','General'],['food','🍽️','Dining out'],['groceries','🛒','Groceries'],['rent','🏠','Rent'],['utilities','💡','Utilities'],['internet','🌐','Internet'],['transport','🚌','Transport'],['fuel','⛽','Fuel'],['entertainment','🎬','Entertainment'],['medical','💊','Medical'],['shopping','🛍️','Shopping'],['travel','✈️','Travel'],['other','📦','Other']];
@@ -206,20 +207,41 @@ function groupModal(g){
  btns.push(h('button',{onclick:closeModal},'Cancel'),h('button',{class:'bg',onclick:async()=>{try{
   const d={name:name.value,type:type.value,currency:cur.value,simplify:simp.checked,adminMode:am.checked};
   if(g){d.id=g.id;await act('updateGroup',d);if(adm&&adm.value!==g.admin&&am.checked)await act('setAdmin',{groupId:g.id,email:adm.value})}
-  else{d.members=mem.emails().map(e=>({email:e}));const id=await act('createGroup',d);go({t:'group',id})}
+  else{d.members=mem.emails().map(e=>({email:e}));const id=await act('createGroup',d);go({t:'group',id});closeModal();if(d.members.length)setTimeout(()=>inviteModal(D.byG[id]),50);return}
   closeModal()}catch(e){if(e.message!=='auth')toast(e.message)}}},'Save'));
  modal(g?'Group settings':'Create a group',body,btns)}
 function memberModal(g){const rows=emailRows(3);
- modal('Add members',[rows],[h('button',{onclick:closeModal},'Cancel'),h('button',{class:'bg',onclick:async()=>{try{const em=rows.emails();if(!em.length)throw new Error('Enter at least one email');await act('addMembers',{groupId:g.id,emails:em});toast(em.length+' member(s) added');closeModal()}catch(e){if(e.message!=='auth')toast(e.message)}}},'Add')])}
+ modal('Add members',[rows],[h('button',{onclick:closeModal},'Cancel'),h('button',{class:'bg',onclick:async()=>{try{const em=rows.emails();if(!em.length)throw new Error('Enter at least one email');await act('addMembers',{groupId:g.id,emails:em});toast(em.length+' member(s) added');closeModal();inviteModal(g)}catch(e){if(e.message!=='auth')toast(e.message)}}},'Add')])}
 function friendModal(){const em=h('input',{type:'email',placeholder:'Friend email'}),n=h('input',{placeholder:'Name (optional)'});
  modal('Add a friend',[em,n],[h('button',{onclick:closeModal},'Cancel'),h('button',{class:'bg',onclick:async()=>{try{await openFriend(em.value.trim().toLowerCase(),n.value);closeModal()}catch(e){}}},'Add')])}
 async function openFriend(email,name){
  let g=D.groups.find(x=>x.type==='friend'&&x.members.includes(email)&&x.members.length===2);
  if(!g){const id=await act('createGroup',{name:'Friend',type:'friend',currency:'PKR',simplify:true,adminMode:false,members:[{email,name}]});go({t:'group',id})}else go({t:'group',id:g.id})}
+function stats(g){const per={},cats={};let total=0;g.members.forEach(e=>per[e]={paid:0,share:0});
+ live(g.id).filter(t=>!t.isPayment).forEach(t=>{total+=t.amount;cats[t.category]=(cats[t.category]||0)+t.amount;
+  for(const p in t.payers)(per[p]=per[p]||{paid:0,share:0}).paid+=t.payers[p];for(const s in t.shares)(per[s]=per[s]||{paid:0,share:0}).share+=t.shares[s]});
+ return{per,cats,total}}
+function summary(g){const s=stats(g),mine=net(live(g.id))[ME]||0,cur=g.currency,p=s.per[ME]||{paid:0,share:0},ok=Math.abs(mine)<.005,
+ bx=(l,v,c)=>h('div',{class:'bx'},h('div',{class:'mut'},l),h('b',{class:c||''},v));
+ return h('div',{class:'sum'},bx('Total group spending',fmt(s.total,cur)),bx('You paid',fmt(p.paid,cur)),bx('Your share',fmt(p.share,cur)),bx(ok?'Your balance':mine>0?'You are owed':'You owe',ok?'Settled up':fmt(Math.abs(mine),cur),ok?'':mine>0?'pos':'neg'))}
+function catBars(g){const cs=Object.entries(stats(g).cats).sort((a,b)=>b[1]-a[1]).slice(0,6),mx=cs.length?cs[0][1]:1,w=h('div');
+ if(!cs.length)w.append(h('div',{class:'mut'},'No expenses yet.'));
+ cs.forEach(([k,v])=>{const c=CATS.find(x=>x[0]===k);w.append(h('div',{style:'margin:8px 0'},h('div',{style:'display:flex;justify-content:space-between'},h('span',null,c?c[1]+' '+c[2]:k),h('span',{class:'mut'},fmt(v,g.currency))),h('div',{class:'bar'},h('i',{style:'width:'+(v/mx*100)+'%;background:var(--acc)'}))))});return w}
+function report(g){const s=stats(g),n=net(live(g.id)),cur=g.currency,D2=debts(g),pn=e=>e===ME?'you':nm(e);
+ const th=(...c)=>h('tr',null,c.map(x=>h('th',null,x))),td=(...c)=>h('tr',null,c.map((x,i)=>h('td',{class:i?'r':''},x)));
+ const per=h('table',null,th('Member','Paid','Share','Balance'),g.members.map(e=>{const p=s.per[e]||{paid:0,share:0},v=n[e]||0;return td(nm(e),fmt(p.paid,cur),fmt(p.share,cur),Math.abs(v)<.005?'Settled':(v>0?'gets back ':'owes ')+fmt(Math.abs(v),cur))}));
+ const pay=D2.length?D2.map(d=>h('p',null,(d.from===ME?'You':nm(d.from))+' pay '+pn(d.to)+' '+fmt(d.amt,cur))):[h('p',null,'Everyone is settled up.')];
+ const ex=h('table',null,th('Date','Description','Paid by','Amount'),live(g.id).sort((a,b)=>a.date.localeCompare(b.date)).map(t=>td(t.date,t.isPayment?'Payment: '+nm(Object.keys(t.payers)[0])+' to '+nm(Object.keys(t.shares)[0]):t.description,Object.keys(t.payers).map(e=>nm(e)).join(', '),fmt(t.amount,cur))));
+ document.body.append(h('div',{id:'rep'},h('div',{class:'noprint'},h('button',{class:'bg',onclick:()=>print()},'🖨 Print / Save as PDF'),h('button',{onclick:()=>$('#rep').remove()},'Close')),
+  h('h1',null,gname(g)+' — Statement'),h('p',{class:'mut'},new Date().toLocaleDateString()+' · Total spending '+fmt(s.total,cur)),
+  h('h3',null,'Who owes what'),per,h('h3',null,'How to settle up'),pay,h('h3',null,'Spending by category'),catBars(g),h('h3',null,'All expenses'),ex))}
+function inviteModal(g){if(!g)return;modal('Invite your members',[h('p',null,'Members see this group after they sign in with the Google account you added. Send them the link so they can join and turn on alerts. Alerts only reach people who have signed in once.'),h('p',{class:'hint'},location.origin+location.pathname)],[h('button',{onclick:closeModal},'Later'),h('button',{class:'bg',onclick:()=>{shareInvite(g);closeModal()}},'📨 Send invite')])}
+async function fnErr(e){try{const j=await e.context.json();return j.error||j.message||e.message}catch(x){return e.message||'unknown error'}}
+const unseen=()=>{try{const s=localStorage.getItem('fs_seen');if(s===null){localStorage.setItem('fs_seen',Date.now());return 0}return V.t==='act'?0:D.activity.filter(a=>a.actor!==ME&&a.ts>+s).length}catch(e){return 0}};
 /* ---------- Views ---------- */
 function renderSide(){const s=$('#side');s.replaceChildren();
  const it=(l,i,v,on)=>h('a',{class:'nv'+(on?' on':''),tabindex:'0',role:'button',onkeydown:e=>{if(e.key==='Enter')go(v)},onclick:()=>go(v)},i+' '+l);
- s.append(it('Dashboard','📊',{t:'dash'},V.t==='dash'),it('Recent activity','🚩',{t:'act'},V.t==='act'),h('div',{class:'sh'},'GROUPS',h('button',{class:'lnk','aria-label':'Create a group',onclick:()=>groupModal()},'+ Add')));
+ s.append(it('Dashboard','📊',{t:'dash'},V.t==='dash'),it('Recent activity'+(unseen()?' ('+unseen()+')':''),'🚩',{t:'act'},V.t==='act'),h('div',{class:'sh'},'GROUPS',h('button',{class:'lnk','aria-label':'Create a group',onclick:()=>groupModal()},'+ Add')));
  D.groups.filter(g=>g.type!=='friend').forEach(g=>s.append(it(g.name,TYPES[g.type]||'📁',{t:'group',id:g.id},V.t==='group'&&V.id===g.id)));
  s.append(h('div',{class:'sh'},'FRIENDS',h('button',{class:'lnk','aria-label':'Add a friend',onclick:friendModal},'+ Add')));
  friends().forEach(f=>s.append(it(nm(f.email),'👤',f.gid?{t:'group',id:f.gid}:{t:'friend',id:f.email},(V.t==='group'&&V.id===f.gid)||(V.t==='friend'&&V.id===f.email))))}
@@ -234,7 +256,9 @@ function personRow(x){const owe=x.amt<0;
   owe?h('button',{class:'bg',onclick:()=>settleModal(x.gs[0].g.id,ME,x.email,-x.amt)},'Settle'):h('button',{onclick:()=>remind(x.gs.find(y=>y.amt>0).g.id,x.email)},'Remind'))}
 function remind(gid,email){const g=D.byG[gid];
  modal('Remind '+nm(email),[h('p',null,'Choose how to send the reminder.')],[h('button',{onclick:closeModal},'Cancel'),
-  h('button',{onclick:async()=>{closeModal();const r=await sb.functions.invoke('notify',{body:{kind:'remind',groupId:gid,to:email}});toast(r.error?'Could not send the notification':(r.data&&r.data.sent?'Notification sent 🔔':'They have not turned on alerts yet. Try WhatsApp.'))}},'🔔 Notification'),
+  h('button',{onclick:async()=>{closeModal();const r=await sb.functions.invoke('notify',{body:{kind:'remind',groupId:gid,to:email}});
+   if(r.error)return toast('Notification failed: '+await fnErr(r.error));
+   const d=r.data||{};toast(d.sent?'Notification sent 🔔':!d.subs?nm(email)+' has not turned on alerts yet (they must sign in and tap Enable alerts). Use WhatsApp.':'Delivery failed. Their alerts may have expired. Use WhatsApp.')}},'🔔 Notification'),
   h('button',{class:'bg',onclick:()=>{closeModal();window.open('https://wa.me/?text='+encodeURIComponent('Hi '+nm(email)+', a friendly reminder about our shared expenses in "'+gname(g)+'" on Flat Split: '+location.origin+location.pathname),'_blank')}},'💬 WhatsApp')])}
 function shareInvite(g){const t='Join "'+g.name+'" on Flat Split. Sign in with your Google account to see it: '+location.origin+location.pathname;
  if(navigator.share)navigator.share({title:'Flat Split',text:t}).catch(()=>{});else window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}
@@ -245,7 +269,7 @@ async function togglePush(){try{const reg=await navigator.serviceWorker.ready;le
  if(sub){await sb.rpc('fs_push_del',{ep:sub.endpoint});await sub.unsubscribe();toast('Alerts turned off')}
  else{if(await Notification.requestPermission()!=='granted'){toast('Alerts are blocked in your browser settings');return}
   sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID_PUBLIC)});
-  const j=sub.toJSON(),{error}=await sb.rpc('fs_push_save',{ep:j.endpoint,p:j.keys.p256dh,a:j.keys.auth});if(error)throw error;toast('Alerts turned on 🔔')}
+  const j=sub.toJSON(),{error}=await sb.rpc('fs_push_save',{ep:j.endpoint,p:j.keys.p256dh,a:j.keys.auth});if(error)throw error;const t=await sb.functions.invoke('notify',{body:{kind:'test'}});toast(t.error?'Alerts saved, but the test notification failed: '+await fnErr(t.error):'Alerts are on 🔔 You should get a test notification now')}
  pushState()}catch(e){toast('Could not change alerts: '+(e.message||e))}}
 function dashView(m){const L=myDebts(),cur={};
  L.forEach(x=>{const c=cur[x.cur]=cur[x.cur]||{owe:0,owed:0};if(x.amt>0)c.owed+=x.amt;else c.owe-=x.amt});
@@ -259,31 +283,34 @@ function friendView(m,email){const L=myDebts().filter(x=>x.email===email);
  m.append(h('div',{class:'top'},h('h2',null,'👤 '+nm(email)),h('button',{class:'bo',onclick:()=>openFriend(email)},'Add expense / settle directly')));
  if(!L.length)m.append(h('div',{class:'mut'},'You and this friend are all settled up.'));
  L.forEach(x=>x.gs.forEach(y=>m.append(h('div',{class:'pr',style:'cursor:pointer',onclick:()=>go({t:'group',id:y.g.id})},h('div',{class:'g'},gname(y.g)),h('div',{class:y.amt<0?'neg':'pos'},(y.amt<0?'you owe ':'owes you ')+fmt(Math.abs(y.amt),y.g.currency))))))}
-function actView(m){m.append(h('div',{class:'top'},h('h2',null,'Recent activity')));
+function actView(m){try{localStorage.setItem('fs_seen',Date.now())}catch(e){}m.append(h('div',{class:'top'},h('h2',null,'Recent activity')));
  if(!D.activity.length)m.append(h('div',{class:'mut'},'No activity yet.'));
  D.activity.forEach(a=>m.append(h('div',{class:'pr'},h('div',{class:'g'},h('div',null,a.text),h('div',{class:'mut'},(D.byG[a.groupId]?gname(D.byG[a.groupId]):'')+' · '+new Date(a.ts).toLocaleString())))))}
 function groupView(m,g){const wr=canWrite(g),cur=g.currency;
  m.append(h('div',{class:'top'},h('div',null,h('h2',null,(TYPES[g.type]||'')+' '+gname(g)),g.adminMode?h('span',{class:'tag'},'Admin mode · admin: '+nm(g.admin)):null),
   h('div',null,wr?h('button',{class:'bo',onclick:()=>expenseModal(g.id)},'Add an expense'):null,wr?h('button',{class:'bg',onclick:()=>settleModal(g.id)},'Settle up'):null)));
  if(!wr)m.append(h('div',{class:'note'},'🔒 View only: admin mode is on, so only '+nm(g.admin)+' can add or edit expenses. You can still view everything and comment.'));
+ m.append(summary(g));
  const q=h('input',{placeholder:'Search expenses',style:'width:100%;margin-bottom:6px'}),delCk=h('input',{type:'checkbox'}),list=h('div');
  const draw=()=>{list.replaceChildren();const s=q.value.toLowerCase();
   const tx=(D.tx[g.id]||[]).filter(t=>(delCk.checked||!t.deleted)&&(!s||t.description.toLowerCase().includes(s))).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt);
   if(!tx.length)list.append(h('div',{class:'mut',style:'padding:14px'},'No expenses yet.'));
-  let mo='';tx.forEach(t=>{const k=new Date(t.date+'T00:00:00').toLocaleString(undefined,{month:'long',year:'numeric'});if(k!==mo){mo=k;list.append(h('div',{class:'mo'},k))}list.append(expRow(g,t,wr,draw))})};
+  const mk=t=>new Date(t.date+'T00:00:00').toLocaleString(undefined,{month:'long',year:'numeric'}),mt={};tx.forEach(t=>{if(!t.deleted&&!t.isPayment)mt[mk(t)]=(mt[mk(t)]||0)+t.amount});
+  let mo='';tx.forEach(t=>{const k=mk(t);if(k!==mo){mo=k;list.append(h('div',{class:'mo'},k+' · spent '+fmt(mt[k]||0,cur)))}list.append(expRow(g,t,wr,draw))})};
  q.oninput=draw;draw();
  const left=h('div',null,q,h('label',{class:'ck mut',style:'margin-bottom:6px'},delCk,'Show deleted expenses'),list);delCk.onchange=draw;
  const right=h('div');right.append(h('h3',null,'GROUP BALANCES'));
- const n=net(live(g.id));g.members.forEach(e=>{const v=n[e]||0;right.append(h('div',{class:'pr'},av(e),h('div',{class:'g'},nm(e)),h('div',{class:v>.005?'pos':v<-.005?'neg':'mut'},v>.005?'gets '+fmt(v,cur):v<-.005?'owes '+fmt(-v,cur):'settled')))});
+ const n=net(live(g.id)),mx=Math.max(1,...g.members.map(e=>Math.abs(n[e]||0)));
+ g.members.forEach(e=>{const v=n[e]||0,ok=Math.abs(v)<.005;right.append(h('div',{class:'pr',style:'flex-wrap:wrap'},av(e),h('div',{class:'g'},nm(e)),h('div',{class:ok?'mut':v>0?'pos':'neg'},ok?'settled up':v>0?(e===ME?'you are owed ':'is owed ')+fmt(v,cur):(e===ME?'you owe ':'owes ')+fmt(-v,cur)),h('div',{class:'bar',style:'width:100%'},h('i',{style:'width:'+(Math.abs(v)/mx*100)+'%;background:'+(v>=0?'var(--pos)':'var(--neg)')}))))});
  right.append(h('h3',null,'WHO PAYS WHOM'));const D2=debts(g);if(!D2.length)right.append(h('div',{class:'mut'},'All settled up'));
- D2.forEach(d=>right.append(h('div',{class:'pr'},h('div',{class:'g'},h('div',null,nm(d.from)+' → '+nm(d.to)),h('div',{class:d.from===ME?'neg':d.to===ME?'pos':'mut'},fmt(d.amt,cur))),
+ D2.forEach(d=>right.append(h('div',{class:'pr'},h('div',{class:'g'},h('div',null,(d.from===ME?'You owe ':nm(d.from)+' owes ')+(d.to===ME?'you':nm(d.to))),h('div',{class:d.from===ME?'neg':d.to===ME?'pos':'mut'},fmt(d.amt,cur))),
   d.to===ME?h('button',{onclick:()=>remind(g.id,d.from)},'Remind'):null,(wr&&(d.from===ME||d.to===ME))?h('button',{class:'bg',onclick:()=>settleModal(g.id,d.from,d.to,d.amt)},'Settle'):null)));
- right.append(h('h3',null,'MEMBERS'));
- g.members.forEach(e=>right.append(h('div',{class:'pr'},h('div',{class:'g'},h('div',null,nm(e)),h('div',{class:'mut'},e+(g.adminMode&&g.admin===e?' · admin':''))),(e===ME||wr)&&g.type!=='friend'?h('button',{class:'x',title:e===ME?'Leave group':'Remove',onclick:async()=>{if(confirm(e===ME?'Leave this group?':'Remove this member?')){try{await act('removeMember',{groupId:g.id,email:e})}catch(x){}}}},'✕'):null)));
+ right.append(h('h3',null,'SPENDING BY CATEGORY'),catBars(g));right.append(h('h3',null,'MEMBERS'));
+ g.members.forEach(e=>right.append(h('div',{class:'pr'},h('div',{class:'g'},h('div',null,nm(e)),h('div',{class:'mut'},e+(g.adminMode&&g.admin===e?' · admin':'')+(D.users[e]?'':' · invited, not signed in yet'))),(e===ME||wr)&&g.type!=='friend'?h('button',{class:'x',title:e===ME?'Leave group':'Remove',onclick:async()=>{if(confirm(e===ME?'Leave this group?':'Remove this member?')){try{await act('removeMember',{groupId:g.id,email:e})}catch(x){}}}},'✕'):null)));
  const bt=h('div',{style:'display:flex;gap:6px;flex-wrap:wrap;margin-top:10px'});
  if(wr&&g.type!=='friend')bt.append(h('button',{onclick:()=>memberModal(g)},'+ Add member'));
  if(wr&&g.type!=='friend')bt.append(h('button',{onclick:()=>groupModal(g)},'⚙ Settings'));
- if(g.type!=='friend')bt.append(h('button',{onclick:()=>shareInvite(g)},'📨 Invite link'));bt.append(h('button',{onclick:()=>exportCsv(g)},'⬇ Export CSV'));right.append(bt);
+ if(g.type!=='friend')bt.append(h('button',{onclick:()=>shareInvite(g)},'📨 Invite link'));bt.append(h('button',{class:'bg',onclick:()=>report(g)},'📄 Statement (PDF)'));bt.append(h('button',{onclick:()=>exportCsv(g)},'⬇ CSV'));right.append(bt);
  m.append(h('div',{class:'cols'},left,right))}
 function expRow(g,t,wr,redraw){const cur=g.currency,mine=(t.payers[ME]||0)-(t.shares[ME]||0),involved=(ME in t.payers)||(ME in t.shares);
  const d=new Date(t.date+'T00:00:00'),c=CATS.find(x=>x[0]===t.category);
