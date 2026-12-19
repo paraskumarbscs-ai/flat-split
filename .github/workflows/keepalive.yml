@@ -1,0 +1,16 @@
+name: keepalive
+on:
+  schedule:
+    - cron: '0 6 */2 * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase
+        env:
+          SB_URL: ${{ secrets.SB_URL }}
+          SB_KEY: ${{ secrets.SB_KEY }}
+        run: |
+          curl -fsS "$SB_URL/rest/v1/users?select=email&limit=1" -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY"
+          
