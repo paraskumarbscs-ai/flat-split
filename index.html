@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Flat Split</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="preconnect" href="https://cdn.jsdelivr.net"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#23866a"><link rel="apple-touch-icon" href="icon-192.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
 :root{--bg:#f4f5f4;--card:#fff;--fg:#1f2326;--mut:#5f666b;--line:#dfe3e1;--acc:#23866a;--accd:#1b6f57;--org:#d9480f;--neg:#c2410c;--pos:#1f7a5c;--hov:#eef8f4}
@@ -49,15 +49,16 @@ button,input,select,textarea{min-height:44px}input[type=checkbox]{min-height:0;w
 @media(min-width:801px){.fab{display:none}}
 @media(max-width:800px){#side{display:flex;overflow-x:auto;gap:4px;align-items:center;white-space:nowrap}.nv{flex:none}.sh{flex:none;gap:6px;align-items:center;padding:4px 6px}#main{padding-bottom:90px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
-</style></head><body>
+#nb{margin-right:6px}</style></head><body>
 <script>
 // ====== SETTINGS (only change these 2 values) ======
 const SB_URL='https://fkvzuysojveiudxiptwx.supabase.co';
 const SB_KEY='sb_publishable_C2xC-4xf8thiGZuJ8B-UCw_MR55DFXM';
+const VAPID_PUBLIC='BIr17dhq2N6gPlz1r24JjT0KF5y6TzLhIax98pS7OeuwhQWsEKWxQJ00YM6RmzihpQ_qIvAHCJxwbm5Z9oHS77I';
 // ===================================================
 </script>
 <div id="busy" hidden></div>
-<header><div>🏠 Flat Split</div><div id="hr" hidden><span id="who"></span><button id="out">Sign out</button></div></header>
+<header><div>🏠 Flat Split</div><div id="hr" hidden><span id="who"></span><button id="nb" hidden>🔔 Enable alerts</button><button id="out">Sign out</button></div></header>
 <div id="login" hidden><h1>🏠 Flat Split</h1><p>Split expenses with friends and flatmates.<br>Sign in with Google to continue.</p><button id="gbtn" class="bo" style="padding:12px 22px;font-size:17px">Continue with Google</button><p id="lm" class="mut"></p></div>
 <div class="app" id="app" hidden><nav id="side"></nav><section id="main"></section></div>
 <div id="toast" hidden></div>
@@ -83,13 +84,21 @@ async function api(body,quiet){
  if(error){if(/JWT|auth/i.test(error.message)||error.code==='PGRST301'){if(!quiet)signedOut('Your session expired. Please sign in again.');throw new Error('auth')}
   if(!quiet)toast(error.message);throw new Error(error.message)}
  return data}
-async function act(action,data){const j=await api({action,data});load(j);return j.result}
+const CH={};
+function sync(){if(!sb)return;D.groups.forEach(g=>{if(CH[g.id])return;const c=sb.channel('g:'+g.id);c.on('broadcast',{event:'changed'},()=>setTimeout(refresh,300)).subscribe();CH[g.id]=c})}
+const notify=(kind,o)=>{try{sb.functions.invoke('notify',{body:{kind,...o}}).catch(()=>{})}catch(e){}};
+async function act(action,data){const j=await api({action,data});load(j);
+ const g=action==='createGroup'?j.result:data&&(data.groupId||data.id);
+ if(g&&CH[g])CH[g].send({type:'broadcast',event:'changed',payload:{}});
+ const k=action==='saveTxn'?(data.isPayment?'payment':data.id?'edit':'expense'):action==='deleteTxn'?'delete':action==='comment'?'comment':(action==='addMembers'||action==='createGroup')?'added':null;
+ if(k&&g)notify(k,{groupId:g,desc:(data&&data.description)||''});
+ return j.result}
 function load(j){try{localStorage.setItem('fs_cache',JSON.stringify(j))}catch(e){}D=j;ME=j.me.email;
  D.byG={};D.groups.forEach(g=>{g.members=[];D.byG[g.id]=g});D.members.forEach(m=>{const g=D.byG[m.groupId];if(g)g.members.push(m.email)});
  D.tx={};D.txns.forEach(t=>(D.tx[t.groupId]=D.tx[t.groupId]||[]).push(t));
  D.names={};D.members.forEach(m=>D.names[m.email]=m.name);for(const e in D.users)if(D.users[e].name)D.names[e]=D.users[e].name;
  D.cm={};D.comments.forEach(c=>(D.cm[c.txnId]=D.cm[c.txnId]||[]).push(c));
- if(V.t==='group'&&!D.byG[V.id])V={t:'dash'};render()}
+ if(V.t==='group'&&!D.byG[V.id])V={t:'dash'};sync();render()}
 const nm=e=>e===ME?'You':(D.names[e]||String(e).split('@')[0]);
 const live=gid=>(D.tx[gid]||[]).filter(t=>!t.deleted);
 const canWrite=g=>!g.adminMode||g.admin===ME;
@@ -179,7 +188,7 @@ function settleModal(gid,from,to,amount){
 function emailRows(n){const box=h('div');
  const addRow=()=>{const i=h('input',{type:'email',placeholder:'name@gmail.com','aria-label':'Member email',autocomplete:'off',onkeydown:e=>{if(e.key==='Enter'){e.preventDefault();const nx=i.parentElement.nextElementSibling;nx?nx.querySelector('input').focus():addRow().focus()}}});box.append(h('div',{class:'er'},'✉️',i));return i};
  for(let k=0;k<n;k++)addRow();
- const w=h('div',null,h('div',{class:'lbl'},'Add members by email'),h('div',{class:'hint',style:'margin-bottom:8px'},'They get an invite email and see the group after signing in with that Google account. You can leave boxes empty.'),box,h('button',{type:'button',class:'lnk',onclick:()=>addRow().focus()},'+ Add member'));
+ const w=h('div',null,h('div',{class:'lbl'},'Add members by email'),h('div',{class:'hint',style:'margin-bottom:8px'},'They see the group after signing in with that Google account. Use Invite link in the group to share it on WhatsApp. You can leave boxes empty.'),box,h('button',{type:'button',class:'lnk',onclick:()=>addRow().focus()},'+ Add member'));
  w.emails=()=>{const out=[],seen=new Set();box.querySelectorAll('input').forEach(i=>{const v=i.value.trim().toLowerCase();i.classList.remove('bad');if(!v)return;if(!/^\S+@\S+\.\S+$/.test(v)){i.classList.add('bad');i.focus();throw new Error('Invalid email: '+v)}if(v===ME||seen.has(v))return;seen.add(v);out.push(v)});return out};
  return w}
 function groupModal(g){
@@ -223,7 +232,21 @@ function personRow(x){const owe=x.amt<0;
  return h('div',{class:'pr'},av(x.email),h('div',{class:'g'},h('div',null,nm(x.email)),h('div',{class:'mut'},x.gs.map(y=>gname(y.g)).join(', '))),
   h('div',{class:owe?'neg':'pos'},(owe?'you owe ':'owes you ')+fmt(Math.abs(x.amt),x.cur)),
   owe?h('button',{class:'bg',onclick:()=>settleModal(x.gs[0].g.id,ME,x.email,-x.amt)},'Settle'):h('button',{onclick:()=>remind(x.gs.find(y=>y.amt>0).g.id,x.email)},'Remind'))}
-async function remind(gid,email){try{await api({action:'remind',data:{groupId:gid,email}});toast('Reminder email sent')}catch(e){}}
+function remind(gid,email){const g=D.byG[gid];
+ modal('Remind '+nm(email),[h('p',null,'Choose how to send the reminder.')],[h('button',{onclick:closeModal},'Cancel'),
+  h('button',{onclick:async()=>{closeModal();const r=await sb.functions.invoke('notify',{body:{kind:'remind',groupId:gid,to:email}});toast(r.error?'Could not send the notification':(r.data&&r.data.sent?'Notification sent 🔔':'They have not turned on alerts yet. Try WhatsApp.'))}},'🔔 Notification'),
+  h('button',{class:'bg',onclick:()=>{closeModal();window.open('https://wa.me/?text='+encodeURIComponent('Hi '+nm(email)+', a friendly reminder about our shared expenses in "'+gname(g)+'" on Flat Split: '+location.origin+location.pathname),'_blank')}},'💬 WhatsApp')])}
+function shareInvite(g){const t='Join "'+g.name+'" on Flat Split. Sign in with your Google account to see it: '+location.origin+location.pathname;
+ if(navigator.share)navigator.share({title:'Flat Split',text:t}).catch(()=>{});else window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}
+const b64=s=>{const r=atob((s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
+async function pushState(){const b=$('#nb');if(!('serviceWorker' in navigator&&'PushManager' in window)){b.hidden=true;return}
+ const reg=await navigator.serviceWorker.getRegistration(),sub=reg&&await reg.pushManager.getSubscription();b.hidden=false;b.textContent=sub?'🔔 Alerts on':'🔔 Enable alerts'}
+async function togglePush(){try{const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+ if(sub){await sb.rpc('fs_push_del',{ep:sub.endpoint});await sub.unsubscribe();toast('Alerts turned off')}
+ else{if(await Notification.requestPermission()!=='granted'){toast('Alerts are blocked in your browser settings');return}
+  sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID_PUBLIC)});
+  const j=sub.toJSON(),{error}=await sb.rpc('fs_push_save',{ep:j.endpoint,p:j.keys.p256dh,a:j.keys.auth});if(error)throw error;toast('Alerts turned on 🔔')}
+ pushState()}catch(e){toast('Could not change alerts: '+(e.message||e))}}
 function dashView(m){const L=myDebts(),cur={};
  L.forEach(x=>{const c=cur[x.cur]=cur[x.cur]||{owe:0,owed:0};if(x.amt>0)c.owed+=x.amt;else c.owe-=x.amt});
  m.append(h('div',{class:'top'},h('h2',null,'Dashboard'),h('div',null,h('button',{class:'bo',onclick:()=>expenseModal()},'Add an expense'),h('button',{class:'bg',onclick:()=>settleModal()},'Settle up'))));
@@ -260,7 +283,7 @@ function groupView(m,g){const wr=canWrite(g),cur=g.currency;
  const bt=h('div',{style:'display:flex;gap:6px;flex-wrap:wrap;margin-top:10px'});
  if(wr&&g.type!=='friend')bt.append(h('button',{onclick:()=>memberModal(g)},'+ Add member'));
  if(wr&&g.type!=='friend')bt.append(h('button',{onclick:()=>groupModal(g)},'⚙ Settings'));
- bt.append(h('button',{onclick:()=>exportCsv(g)},'⬇ Export CSV'));right.append(bt);
+ if(g.type!=='friend')bt.append(h('button',{onclick:()=>shareInvite(g)},'📨 Invite link'));bt.append(h('button',{onclick:()=>exportCsv(g)},'⬇ Export CSV'));right.append(bt);
  m.append(h('div',{class:'cols'},left,right))}
 function expRow(g,t,wr,redraw){const cur=g.currency,mine=(t.payers[ME]||0)-(t.shares[ME]||0),involved=(ME in t.payers)||(ME in t.shares);
  const d=new Date(t.date+'T00:00:00'),c=CATS.find(x=>x[0]===t.category);
@@ -288,12 +311,13 @@ function exportCsv(g){const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
  live(g.id).sort((a,b)=>a.date.localeCompare(b.date)).forEach(t=>rows.push([t.date,t.description,t.category,t.amount,g.currency,Object.keys(t.payers).map(e=>nm(e)+' '+t.payers[e]).join(' / '),Object.keys(t.shares).map(e=>nm(e)+' '+t.shares[e]).join(' / ')]));
  const a=h('a',{href:URL.createObjectURL(new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'})),download:gname(g)+'.csv'});document.body.append(a);a.click();a.remove()}
 /* ---------- Login ---------- */
-function signedOut(m){try{localStorage.removeItem('fs_cache')}catch(e){}document.querySelectorAll('.fab').forEach(x=>x.remove());T=null;D=null;$('#app').hidden=true;$('#hr').hidden=true;closeModal();$('#login').hidden=false;$('#lm').textContent=m||'';}
+function signedOut(m){if(sb)sb.removeAllChannels();for(const k in CH)delete CH[k];try{localStorage.removeItem('fs_cache')}catch(e){}document.querySelectorAll('.fab').forEach(x=>x.remove());T=null;D=null;$('#app').hidden=true;$('#hr').hidden=true;closeModal();$('#login').hidden=false;$('#lm').textContent=m||'';}
 $('#out').onclick=()=>{sb.auth.signOut()};
 let sb;
 window.onload=()=>{
  if(SB_URL.startsWith('PASTE')||SB_KEY.startsWith('PASTE')){$('#login').hidden=false;$('#lm').textContent='Set SB_URL and SB_KEY at the top of index.html.';return}
  sb=supabase.createClient(SB_URL,SB_KEY);
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(pushState).catch(()=>{});$('#nb').onclick=togglePush;
  try{const c=JSON.parse(localStorage.getItem('fs_cache')||'null');if(c&&c.me&&c.groups)load(c)}catch(e){}
  $('#gbtn').onclick=()=>sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});
  sb.auth.onAuthStateChange((ev,s)=>setTimeout(async()=>{
